@@ -2,7 +2,7 @@
 // A simple 'liquid' shader which creates a ripple effect
 // by offsetting the actual pixel color we return with a nearby
 // sample, which is calculated with a sine wave.
-// For LICENSE information please see AppDelegate.swift.
+// For LICENSE information please see SpriteKitShadersApp.swift.
 //
 
 void main() {

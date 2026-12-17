@@ -3,49 +3,31 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 54;
+	objectVersion = 70;
 	objects = {
 
 /* Begin PBXBuildFile section */
-		C973A423211230FC0039E57A /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = C973A422211230FC0039E57A /* AppDelegate.swift */; };
-		C973A425211230FC0039E57A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C973A424211230FC0039E57A /* Assets.xcassets */; };
-		C973A428211230FC0039E57A /* MainMenu.xib in Resources */ = {isa = PBXBuildFile; fileRef = C973A426211230FC0039E57A /* MainMenu.xib */; };
 		C973A432211231160039E57A /* SpriteKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C973A431211231160039E57A /* SpriteKit.framework */; };
-		C973A434211232ED0039E57A /* water.png in Resources */ = {isa = PBXBuildFile; fileRef = C973A433211232ED0039E57A /* water.png */; };
-		C973A436211245D60039E57A /* poolWaterShader.fsh in Resources */ = {isa = PBXBuildFile; fileRef = C973A435211245D60039E57A /* poolWaterShader.fsh */; };
-		C973A43C2113F4FB0039E57A /* grid.png in Resources */ = {isa = PBXBuildFile; fileRef = C973A43B2113F4FB0039E57A /* grid.png */; };
-		C973A43E211400220039E57A /* poolBackground.png in Resources */ = {isa = PBXBuildFile; fileRef = C973A43D211400220039E57A /* poolBackground.png */; };
-		C973A440211409020039E57A /* lightburst.png in Resources */ = {isa = PBXBuildFile; fileRef = C973A43F211409020039E57A /* lightburst.png */; };
-		C973A4422114093E0039E57A /* LightSparkle.sks in Resources */ = {isa = PBXBuildFile; fileRef = C973A4412114093E0039E57A /* LightSparkle.sks */; };
-		C973A44421140F4F0039E57A /* spritekitText.png in Resources */ = {isa = PBXBuildFile; fileRef = C973A44321140F4F0039E57A /* spritekitText.png */; };
-		C973A44621140FCA0039E57A /* simpleLiquidShader.fsh in Resources */ = {isa = PBXBuildFile; fileRef = C973A44521140FCA0039E57A /* simpleLiquidShader.fsh */; };
-		C9A8A59121151FD800B2DFFB /* leaf.png in Resources */ = {isa = PBXBuildFile; fileRef = C9A8A59021151FD800B2DFFB /* leaf.png */; };
-		C9A8A5952115360400B2DFFB /* PoolScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9A8A5942115360400B2DFFB /* PoolScene.swift */; };
-		C9A8A5972115497300B2DFFB /* UtilityExtensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9A8A5962115497300B2DFFB /* UtilityExtensions.swift */; };
-		C9A8A59921162D3F00B2DFFB /* algaeBloomShader.fsh in Resources */ = {isa = PBXBuildFile; fileRef = C9A8A59821162D3F00B2DFFB /* algaeBloomShader.fsh */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		C973A41F211230FC0039E57A /* SpriteKitShaders.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SpriteKitShaders.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		C973A422211230FC0039E57A /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
-		C973A424211230FC0039E57A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		C973A427211230FC0039E57A /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = Base.lproj/MainMenu.xib; sourceTree = "<group>"; };
-		C973A429211230FC0039E57A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		C973A42A211230FC0039E57A /* SpriteKitShaders.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SpriteKitShaders.entitlements; sourceTree = "<group>"; };
 		C973A431211231160039E57A /* SpriteKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SpriteKit.framework; path = System/Library/Frameworks/SpriteKit.framework; sourceTree = SDKROOT; };
-		C973A433211232ED0039E57A /* water.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = water.png; sourceTree = "<group>"; };
-		C973A435211245D60039E57A /* poolWaterShader.fsh */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.glsl; path = poolWaterShader.fsh; sourceTree = "<group>"; xcLanguageSpecificationIdentifier = xcode.lang.glsl; };
-		C973A43B2113F4FB0039E57A /* grid.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = grid.png; sourceTree = "<group>"; };
-		C973A43D211400220039E57A /* poolBackground.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = poolBackground.png; sourceTree = "<group>"; };
-		C973A43F211409020039E57A /* lightburst.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = lightburst.png; sourceTree = "<group>"; };
-		C973A4412114093E0039E57A /* LightSparkle.sks */ = {isa = PBXFileReference; lastKnownFileType = file.sks; path = LightSparkle.sks; sourceTree = "<group>"; };
-		C973A44321140F4F0039E57A /* spritekitText.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = spritekitText.png; sourceTree = "<group>"; };
-		C973A44521140FCA0039E57A /* simpleLiquidShader.fsh */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.glsl; path = simpleLiquidShader.fsh; sourceTree = "<group>"; };
-		C9A8A59021151FD800B2DFFB /* leaf.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = leaf.png; sourceTree = "<group>"; };
-		C9A8A5942115360400B2DFFB /* PoolScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoolScene.swift; sourceTree = "<group>"; };
-		C9A8A5962115497300B2DFFB /* UtilityExtensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UtilityExtensions.swift; sourceTree = "<group>"; };
-		C9A8A59821162D3F00B2DFFB /* algaeBloomShader.fsh */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.glsl; path = algaeBloomShader.fsh; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		5212F4CC30D3B1B60098C32F /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = C973A41E211230FC0039E57A /* SpriteKitShaders */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		5212F4BB30D3B1B50098C32F /* SpriteKitShaders */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (5212F4CC30D3B1B60098C32F /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = SpriteKitShaders; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		C973A41C211230FC0039E57A /* Frameworks */ = {
@@ -62,7 +44,7 @@
 		C973A416211230FC0039E57A = {
 			isa = PBXGroup;
 			children = (
-				C973A421211230FC0039E57A /* SpriteKitShaders */,
+				5212F4BB30D3B1B50098C32F /* SpriteKitShaders */,
 				C973A420211230FC0039E57A /* Products */,
 				C973A430211231160039E57A /* Frameworks */,
 			);
@@ -76,52 +58,12 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
-		C973A421211230FC0039E57A /* SpriteKitShaders */ = {
-			isa = PBXGroup;
-			children = (
-				C9A8A592211535D000B2DFFB /* Images */,
-				C9A8A593211535E200B2DFFB /* Shaders */,
-				C973A422211230FC0039E57A /* AppDelegate.swift */,
-				C9A8A5942115360400B2DFFB /* PoolScene.swift */,
-				C9A8A5962115497300B2DFFB /* UtilityExtensions.swift */,
-				C973A4412114093E0039E57A /* LightSparkle.sks */,
-				C973A424211230FC0039E57A /* Assets.xcassets */,
-				C973A426211230FC0039E57A /* MainMenu.xib */,
-				C973A429211230FC0039E57A /* Info.plist */,
-				C973A42A211230FC0039E57A /* SpriteKitShaders.entitlements */,
-			);
-			path = SpriteKitShaders;
-			sourceTree = "<group>";
-		};
 		C973A430211231160039E57A /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
 				C973A431211231160039E57A /* SpriteKit.framework */,
 			);
 			name = Frameworks;
-			sourceTree = "<group>";
-		};
-		C9A8A592211535D000B2DFFB /* Images */ = {
-			isa = PBXGroup;
-			children = (
-				C973A44321140F4F0039E57A /* spritekitText.png */,
-				C973A43B2113F4FB0039E57A /* grid.png */,
-				C973A43D211400220039E57A /* poolBackground.png */,
-				C973A43F211409020039E57A /* lightburst.png */,
-				C973A433211232ED0039E57A /* water.png */,
-				C9A8A59021151FD800B2DFFB /* leaf.png */,
-			);
-			path = Images;
-			sourceTree = "<group>";
-		};
-		C9A8A593211535E200B2DFFB /* Shaders */ = {
-			isa = PBXGroup;
-			children = (
-				C9A8A59821162D3F00B2DFFB /* algaeBloomShader.fsh */,
-				C973A44521140FCA0039E57A /* simpleLiquidShader.fsh */,
-				C973A435211245D60039E57A /* poolWaterShader.fsh */,
-			);
-			path = Shaders;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -138,6 +80,9 @@
 			buildRules = (
 			);
 			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				5212F4BB30D3B1B50098C32F /* SpriteKitShaders */,
 			);
 			name = SpriteKitShaders;
 			productName = SpriteKitShaders;
@@ -184,18 +129,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				C973A434211232ED0039E57A /* water.png in Resources */,
-				C973A440211409020039E57A /* lightburst.png in Resources */,
-				C973A425211230FC0039E57A /* Assets.xcassets in Resources */,
-				C973A428211230FC0039E57A /* MainMenu.xib in Resources */,
-				C973A43E211400220039E57A /* poolBackground.png in Resources */,
-				C9A8A59921162D3F00B2DFFB /* algaeBloomShader.fsh in Resources */,
-				C973A44421140F4F0039E57A /* spritekitText.png in Resources */,
-				C973A436211245D60039E57A /* poolWaterShader.fsh in Resources */,
-				C973A4422114093E0039E57A /* LightSparkle.sks in Resources */,
-				C973A43C2113F4FB0039E57A /* grid.png in Resources */,
-				C973A44621140FCA0039E57A /* simpleLiquidShader.fsh in Resources */,
-				C9A8A59121151FD800B2DFFB /* leaf.png in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -206,24 +139,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				C9A8A5952115360400B2DFFB /* PoolScene.swift in Sources */,
-				C973A423211230FC0039E57A /* AppDelegate.swift in Sources */,
-				C9A8A5972115497300B2DFFB /* UtilityExtensions.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
-
-/* Begin PBXVariantGroup section */
-		C973A426211230FC0039E57A /* MainMenu.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				C973A427211230FC0039E57A /* Base */,
-			);
-			name = MainMenu.xib;
-			sourceTree = "<group>";
-		};
-/* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
 		C973A42B211230FC0039E57A /* Debug */ = {
@@ -280,7 +199,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 10.13;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = macosx;
@@ -338,7 +257,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 10.13;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = macosx;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -353,17 +272,16 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = SpriteKitShaders/SpriteKitShaders.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				COMBINE_HIDPI_IMAGES = YES;
 				DEAD_CODE_STRIPPING = YES;
 				INFOPLIST_FILE = SpriteKitShaders/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "Matt-Reagan.SpriteKitShaders";
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_VERSION = 4.0;
+				SWIFT_VERSION = 5.0;
 			};
 			name = Debug;
 		};
@@ -373,17 +291,16 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = SpriteKitShaders/SpriteKitShaders.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				COMBINE_HIDPI_IMAGES = YES;
 				DEAD_CODE_STRIPPING = YES;
 				INFOPLIST_FILE = SpriteKitShaders/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "Matt-Reagan.SpriteKitShaders";
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_VERSION = 4.0;
+				SWIFT_VERSION = 5.0;
 			};
 			name = Release;
 		};

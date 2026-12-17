@@ -1,5 +1,5 @@
 //
-//  AppDelegate.swift
+//  SpriteKitShadersApp.swift
 //  SpriteKitShaders
 //
 //  Created by Matthew Reagan on 8/1/18.
@@ -17,37 +17,18 @@
 // LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 // IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-import Cocoa
-import SpriteKit
+import SwiftUI
 
-@NSApplicationMain
-class AppDelegate: NSObject, NSApplicationDelegate {
-
-    @IBOutlet weak var window: NSWindow!
-    var skView: SKView!
-    
-    func applicationDidFinishLaunching(_ aNotification: Notification) {
+@main
+struct SpriteKitShadersApp: App {
+    init() {
         Random.seed()
-        DispatchQueue.main.async {
-            self.setUpView()
-        }
     }
 
-    func setUpView() {
-        guard let contentView = window.contentView else { return }
-        
-        let scene = PoolScene.init(size: contentView.bounds.size)
-        scene.anchorPoint = CGPoint(x: 0.5, y: 0.5)
-        scene.backgroundColor = SKColor.black
-        scene.scaleMode = .aspectFit
-        
-        skView = SKView.init(frame: contentView.bounds)
-        skView.showsFPS = true
-        skView.showsNodeCount = true
-        skView.autoresizingMask = [.width, .height]
-        
-        contentView.addSubview(skView)
-        skView.presentScene(scene)
+    var body: some Scene {
+        WindowGroup {
+            ContentView()
+        }
+        .defaultSize(width: DemoWindow.size.width, height: DemoWindow.size.height)
     }
 }
-

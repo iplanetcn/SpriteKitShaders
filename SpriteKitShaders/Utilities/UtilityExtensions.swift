@@ -21,12 +21,9 @@ extension SKAction {
         self.timingMode = .easeIn
         return self
     }
+
     func byEasingInOut() -> SKAction {
         self.timingMode = .easeInEaseOut
-        return self
-    }
-    func byEasingOut() -> SKAction {
-        self.timingMode = .easeOut
         return self
     }
 }

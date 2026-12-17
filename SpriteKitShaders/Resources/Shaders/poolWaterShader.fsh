@@ -1,7 +1,7 @@
 //
 // 8/3/18 Demo shader for SpriteKit blog post by Matt Reagan.
 // More info: http://sound-of-silence.com  |  @hmblebee
-// For LICENSE information please see AppDelegate.swift.
+// For LICENSE information please see SpriteKitShadersApp.swift.
 //
 // A shader which applies several different effects to
 // create a water-like effect on the texture:
