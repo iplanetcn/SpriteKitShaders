@@ -4,12 +4,14 @@
 
 ```text
 SpriteKitShadersApp (@main)
-  └─ WindowGroup → ContentView
-       └─ SpriteView → PoolScene (SKScene)
-            ├─ backgroundNode   (poolBackground)
-            ├─ waterNode        (water + poolWaterShader + SKWarpGeometryGrid)
-            ├─ emitterNode      (LightSparkle)
-            └─ spriteKitTextNode (simpleLiquidShader)
+  └─ WindowGroup → ContentView (NavigationSplitView)
+       ├─ Sidebar → DemoDestination (`water-shader`, …)
+       └─ Detail → WaterShaderSceneView
+            └─ SpriteView → PoolScene (SKScene)
+                 ├─ backgroundNode   (poolBackground)
+                 ├─ waterNode        (water + poolWaterShader + SKWarpGeometryGrid)
+                 ├─ emitterNode      (LightSparkle)
+                 └─ spriteKitTextNode (simpleLiquidShader)
 ```
 
 ## Layers
@@ -17,7 +19,7 @@ SpriteKitShadersApp (@main)
 | Layer | Responsibility | Location |
 | --- | --- | --- |
 | App shell | Lifecycle, window size, RNG seed at launch | `App/` |
-| Presentation | SwiftUI hosting of the scene | `App/ContentView.swift` |
+| Presentation | Sidebar navigation + SpriteView hosts | `App/ContentView.swift`, `WaterShaderSceneView.swift` |
 | Scene / gameplay | Nodes, input, animations, ripples, leaves | `Scenes/PoolScene.swift` |
 | Shaders | Fragment effects for water and title text | `Resources/Shaders/*.fsh` |
 | Assets | Images, particles, asset catalog | `Resources/` |
