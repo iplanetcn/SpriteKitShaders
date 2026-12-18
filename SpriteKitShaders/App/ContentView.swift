@@ -11,6 +11,7 @@ struct ContentView: View {
     @State private var selection: DemoDestination? = .waterShader
     @State private var showInspector = false
     @State private var fireworksConfig = FireworksConfig.default
+    @State private var liquidConfig = LiquidConfig.default
 
     var body: some View {
         NavigationSplitView {
@@ -45,6 +46,8 @@ struct ContentView: View {
             WaterShaderSceneView()
         case .fireworks:
             FireworksSceneView(config: $fireworksConfig)
+        case .liquidSimulate:
+            LiquidSimulateSceneView(config: $liquidConfig)
         }
     }
 
@@ -53,11 +56,13 @@ struct ContentView: View {
         switch selection {
         case .fireworks:
             FireworksInspectorView(config: $fireworksConfig)
+        case .liquidSimulate:
+            LiquidInspectorView(config: $liquidConfig)
         case .waterShader, .none:
             ContentUnavailableView(
                 "No Parameters",
                 systemImage: "slider.horizontal.3",
-                description: Text("Select fireworks to adjust effect parameters.")
+                description: Text("Select fireworks or liquid-simulate to adjust parameters.")
             )
         }
     }

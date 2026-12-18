@@ -9,6 +9,7 @@ import Foundation
 enum DemoDestination: String, Hashable, CaseIterable, Identifiable {
     case waterShader = "water-shader"
     case fireworks = "fireworks"
+    case liquidSimulate = "liquid-simulate"
 
     var id: String { rawValue }
 
