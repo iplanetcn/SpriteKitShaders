@@ -10,9 +10,20 @@
 		C973A432211231160039E57A /* SpriteKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C973A431211231160039E57A /* SpriteKit.framework */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		A1000008211230FC0039E57A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C973A417211230FC0039E57A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C973A41E211230FC0039E57A;
+			remoteInfo = SpriteKitShaders;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		C973A41F211230FC0039E57A /* SpriteKitShaders.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SpriteKitShaders.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C973A431211231160039E57A /* SpriteKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SpriteKit.framework; path = System/Library/Frameworks/SpriteKit.framework; sourceTree = SDKROOT; };
+		A1000001211230FC0039E57A /* SpriteKitShadersTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SpriteKitShadersTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -27,6 +38,7 @@
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		5212F4BB30D3B1B50098C32F /* SpriteKitShaders */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (5212F4CC30D3B1B60098C32F /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = SpriteKitShaders; sourceTree = "<group>"; };
+		A1000003211230FC0039E57A /* SpriteKitShadersTests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = SpriteKitShadersTests; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -38,6 +50,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1000004211230FC0039E57A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -45,6 +64,7 @@
 			isa = PBXGroup;
 			children = (
 				5212F4BB30D3B1B50098C32F /* SpriteKitShaders */,
+				A1000003211230FC0039E57A /* SpriteKitShadersTests */,
 				C973A420211230FC0039E57A /* Products */,
 				C973A430211231160039E57A /* Frameworks */,
 			);
@@ -54,6 +74,7 @@
 			isa = PBXGroup;
 			children = (
 				C973A41F211230FC0039E57A /* SpriteKitShaders.app */,
+				A1000001211230FC0039E57A /* SpriteKitShadersTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -89,6 +110,27 @@
 			productReference = C973A41F211230FC0039E57A /* SpriteKitShaders.app */;
 			productType = "com.apple.product-type.application";
 		};
+		A1000002211230FC0039E57A /* SpriteKitShadersTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A100000B211230FC0039E57A /* Build configuration list for PBXNativeTarget "SpriteKitShadersTests" */;
+			buildPhases = (
+				A1000005211230FC0039E57A /* Sources */,
+				A1000004211230FC0039E57A /* Frameworks */,
+				A1000006211230FC0039E57A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A1000007211230FC0039E57A /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A1000003211230FC0039E57A /* SpriteKitShadersTests */,
+			);
+			name = SpriteKitShadersTests;
+			productName = SpriteKitShadersTests;
+			productReference = A1000001211230FC0039E57A /* SpriteKitShadersTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -96,13 +138,18 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastSwiftUpdateCheck = 0920;
+				LastSwiftUpdateCheck = 1620;
 				LastUpgradeCheck = 2730;
 				ORGANIZATIONNAME = "Matt Reagan";
 				TargetAttributes = {
 					C973A41E211230FC0039E57A = {
 						CreatedOnToolsVersion = 9.2;
 						ProvisioningStyle = Automatic;
+					};
+					A1000002211230FC0039E57A = {
+						CreatedOnToolsVersion = 16.0;
+						ProvisioningStyle = Automatic;
+						TestTargetID = C973A41E211230FC0039E57A;
 					};
 				};
 			};
@@ -120,12 +167,20 @@
 			projectRoot = "";
 			targets = (
 				C973A41E211230FC0039E57A /* SpriteKitShaders */,
+				A1000002211230FC0039E57A /* SpriteKitShadersTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		C973A41D211230FC0039E57A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1000006211230FC0039E57A /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -142,7 +197,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1000005211230FC0039E57A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A1000007211230FC0039E57A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C973A41E211230FC0039E57A /* SpriteKitShaders */;
+			targetProxy = A1000008211230FC0039E57A /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		C973A42B211230FC0039E57A /* Debug */ = {
@@ -304,6 +374,36 @@
 			};
 			name = Release;
 		};
+		A1000009211230FC0039E57A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEAD_CODE_STRIPPING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "Matt-Reagan.SpriteKitShadersTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SpriteKitShaders.app/Contents/MacOS/SpriteKitShaders";
+			};
+			name = Debug;
+		};
+		A100000A211230FC0039E57A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEAD_CODE_STRIPPING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "Matt-Reagan.SpriteKitShadersTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SpriteKitShaders.app/Contents/MacOS/SpriteKitShaders";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -321,6 +421,15 @@
 			buildConfigurations = (
 				C973A42E211230FC0039E57A /* Debug */,
 				C973A42F211230FC0039E57A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A100000B211230FC0039E57A /* Build configuration list for PBXNativeTarget "SpriteKitShadersTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1000009211230FC0039E57A /* Debug */,
+				A100000A211230FC0039E57A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

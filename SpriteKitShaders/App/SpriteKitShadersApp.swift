@@ -29,6 +29,6 @@ struct SpriteKitShadersApp: App {
         WindowGroup {
             ContentView()
         }
-        .defaultSize(width: DemoWindow.size.width, height: DemoWindow.size.height)
+        .defaultSize(width: DemoConfig.size.width, height: DemoConfig.size.height)
     }
 }

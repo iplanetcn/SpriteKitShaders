@@ -51,3 +51,12 @@ xcuserdata/
 **/xcshareddata/WorkspaceSettings.xcsettings
 
 # End of https://www.toptal.com/developers/gitignore/api/xcode,macos
+
+### AI SDLC agent harness ###
+.agents/runs/*
+!.agents/runs/README.md
+.agents/evals/*
+!.agents/evals/README.md
+scripts/lib/__pycache__/
+__pycache__/
+*.py[cod]

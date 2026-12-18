@@ -28,11 +28,18 @@ extension SKAction {
     }
 }
 
-struct Random {
+enum Random {
+    /// Seeds with the current wall-clock time (production default).
     static func seed() {
-        srand48(Int(time(nil)))
+        seed(Int(time(nil)))
     }
+
+    /// Seeds with an explicit value so sequences are reproducible across runs.
+    static func seed(_ value: Int) {
+        srand48(value)
+    }
+
     static func between0And1() -> Float {
-        return Float(drand48())
+        Float(drand48())
     }
 }

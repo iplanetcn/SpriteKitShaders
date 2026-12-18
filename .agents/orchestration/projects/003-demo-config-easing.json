@@ -1,0 +1,111 @@
+{
+  "project_id": "003",
+  "title": "DemoConfig + easing test coverage",
+  "spec_dir": "specs/003-demo-config-easing",
+  "status": "done",
+  "tasks": [
+    {
+      "id": "003-arch",
+      "role": "architect",
+      "title": "Lock DemoConfig API and parallel path split",
+      "depends_on": [],
+      "parallel_group": null,
+      "worktree": false,
+      "branch": null,
+      "paths": [
+        "specs/003-demo-config-easing/",
+        ".agents/orchestration/projects/"
+      ],
+      "status": "done",
+      "artifact": "specs/003-demo-config-easing/spec.md",
+      "notes": "Interfaces: DemoConfig.size; easing tests only under SpriteKitShadersTests"
+    },
+    {
+      "id": "003-demo-config",
+      "role": "coding",
+      "title": "Extract DemoConfig and wire app shell",
+      "depends_on": [
+        "003-arch"
+      ],
+      "parallel_group": "impl",
+      "worktree": true,
+      "branch": "agent/003-demo-config",
+      "paths": [
+        "SpriteKitShaders/App/",
+        "SpriteKitShaders/Utilities/DemoConfig.swift",
+        "SpriteKitShaders/Scenes/PoolScene.swift"
+      ],
+      "status": "done",
+      "artifact": "SpriteKitShaders/Utilities/DemoConfig.swift",
+      "notes": ""
+    },
+    {
+      "id": "003-easing-tests",
+      "role": "qa",
+      "title": "Unit tests for SKAction easing helpers",
+      "depends_on": [
+        "003-arch"
+      ],
+      "parallel_group": "impl",
+      "worktree": true,
+      "branch": "agent/003-easing-tests",
+      "paths": [
+        "SpriteKitShadersTests/SKActionEasingTests.swift"
+      ],
+      "status": "done",
+      "artifact": "SpriteKitShadersTests/SKActionEasingTests.swift",
+      "notes": ""
+    },
+    {
+      "id": "003-qa",
+      "role": "qa",
+      "title": "Integrated agent_run verify",
+      "depends_on": [
+        "003-demo-config",
+        "003-easing-tests"
+      ],
+      "parallel_group": null,
+      "worktree": false,
+      "branch": null,
+      "paths": [
+        "scripts/",
+        ".agents/runs/"
+      ],
+      "status": "done",
+      "artifact": ".agents/runs",
+      "notes": ""
+    },
+    {
+      "id": "003-review",
+      "role": "review",
+      "title": "Structured review gate",
+      "depends_on": [
+        "003-qa"
+      ],
+      "parallel_group": null,
+      "worktree": false,
+      "branch": null,
+      "paths": [],
+      "status": "done",
+      "artifact": null,
+      "notes": ""
+    },
+    {
+      "id": "003-eval",
+      "role": "orchestrator",
+      "title": "Write evaluation report",
+      "depends_on": [
+        "003-review"
+      ],
+      "parallel_group": null,
+      "worktree": false,
+      "branch": null,
+      "paths": [
+        ".agents/evals/"
+      ],
+      "status": "done",
+      "artifact": null,
+      "notes": ""
+    }
+  ]
+}

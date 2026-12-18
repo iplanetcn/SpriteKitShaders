@@ -9,19 +9,15 @@ import AppKit
 import SpriteKit
 import SwiftUI
 
-enum DemoWindow {
-    static let size = CGSize(width: 700, height: 600)
-}
-
 struct ContentView: View {
-    @State private var scene = PoolScene.makeDemoScene(size: DemoWindow.size)
+    @State private var scene = PoolScene.makeDemoScene(size: DemoConfig.size)
 
     var body: some View {
         SpriteView(
             scene: scene,
             debugOptions: [.showsFPS, .showsNodeCount]
         )
-        .frame(width: DemoWindow.size.width, height: DemoWindow.size.height)
+        .frame(width: DemoConfig.size.width, height: DemoConfig.size.height)
         //.background(WindowConfigurator())
     }
 }
@@ -45,7 +41,7 @@ struct ContentView: View {
 //        window.titlebarAppearsTransparent = true
 //        window.styleMask.insert(.fullSizeContentView)
 //        window.styleMask.remove(.resizable)
-//        window.setContentSize(DemoWindow.size)
+//        window.setContentSize(DemoConfig.size)
 //        window.backgroundColor = .black
 //        window.isMovableByWindowBackground = true
 //    }

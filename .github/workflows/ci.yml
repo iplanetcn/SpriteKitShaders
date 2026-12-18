@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Agent verify harness
+        run: |
+          chmod +x scripts/*.sh
+          ./scripts/agent_run.sh --task ci --retries 1 --retry-on test -- ./scripts/verify.sh
+
+      - name: Automated review
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch origin "${{ github.base_ref }}" --depth=1
+          ./scripts/review.sh --base "origin/${{ github.base_ref }}"
+
+      - name: Upload agent run artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-runs
+          path: .agents/runs/
+          if-no-files-found: ignore

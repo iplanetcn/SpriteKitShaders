@@ -23,8 +23,8 @@ final class PoolScene: SKScene {
 
     // MARK: - Factory
 
-    /// Size should match `poolBackground.png` and the fixed window (700×600).
-    static func makeDemoScene(size: CGSize = CGSize(width: 700, height: 600)) -> PoolScene {
+    /// Size should match `poolBackground.png` and the fixed window (`DemoConfig.size`).
+    static func makeDemoScene(size: CGSize = DemoConfig.size) -> PoolScene {
         let scene = PoolScene(size: size)
         scene.anchorPoint = CGPoint(x: 0.5, y: 0.5)
         scene.backgroundColor = .black
@@ -118,7 +118,7 @@ final class PoolScene: SKScene {
         super.mouseDown(with: event)
 
         let pointInPool = event.location(in: waterNode)
-        if pointInPool.distance(to: .zero) < 160.0 {
+        if PoolInteraction.containsLeafDropPoint(pointInPool) {
             dropLeaf(at: pointInPool)
         }
     }
