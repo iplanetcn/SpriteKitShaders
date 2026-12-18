@@ -15,4 +15,8 @@ final class DemoConfigTests: XCTestCase {
     func testSidebarIdealWidthIsPositive() {
         XCTAssertGreaterThan(DemoConfig.sidebarIdealWidth, 0)
     }
+
+    func testInspectorIdealWidthIsPositive() {
+        XCTAssertGreaterThan(DemoConfig.inspectorIdealWidth, 0)
+    }
 }

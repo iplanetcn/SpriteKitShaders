@@ -6,8 +6,9 @@
 import SpriteKit
 import SwiftUI
 
-/// Hosts the reusable fireworks demo scene.
+/// Hosts the reusable fireworks demo scene with a live config binding.
 struct FireworksSceneView: View {
+    @Binding var config: FireworksConfig
     @State private var scene = FireworksScene.makeDemoScene(size: DemoConfig.size)
 
     var body: some View {
@@ -19,9 +20,23 @@ struct FireworksSceneView: View {
             minWidth: DemoConfig.size.width,
             minHeight: DemoConfig.size.height
         )
+        .onAppear {
+            scene.config = config
+        }
+        .onChange(of: config) { _, newValue in
+            scene.config = newValue
+        }
     }
 }
 
 #Preview {
-    FireworksSceneView()
+    FireworksScenePreviewHost()
+}
+
+private struct FireworksScenePreviewHost: View {
+    @State private var config = FireworksConfig.default
+
+    var body: some View {
+        FireworksSceneView(config: $config)
+    }
 }

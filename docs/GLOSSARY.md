@@ -20,3 +20,4 @@
 | FireworksEffect | Reusable collaborator: rocket ascent, multicolor burst, gravity, flicker/fade, node cleanup |
 | FireworksConfig | Immutable emitter timing/speed/gravity parameters for fireworks |
 | FireworksScene | Sidebar demo scene that triggers `FireworksEffect` on click |
+| Inspector | Trailing SwiftUI pane toggled from the toolbar for demo parameter controls |

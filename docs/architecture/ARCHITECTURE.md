@@ -21,7 +21,7 @@ SpriteKitShadersApp (@main)
 | Layer | Responsibility | Location |
 | --- | --- | --- |
 | App shell | Lifecycle, window size, RNG seed at launch | `App/` |
-| Presentation | Sidebar navigation + SpriteView hosts | `App/ContentView.swift`, `WaterShaderSceneView.swift`, `FireworksSceneView.swift` |
+| Presentation | Sidebar + toolbar inspector + SpriteView hosts | `App/ContentView.swift`, `*SceneView.swift`, `FireworksInspectorView.swift` |
 | Scene / gameplay | Nodes, input, animations, ripples, leaves, fireworks demo | `Scenes/PoolScene.swift`, `Scenes/FireworksScene.swift` |
 | Shaders | Fragment effects for water and title text | `Resources/Shaders/*.fsh` |
 | Assets | Images, particles, asset catalog | `Resources/` |
@@ -33,6 +33,7 @@ SpriteKitShadersApp (@main)
 - **Interaction**: mouse down inside `PoolInteraction.leafDropRadius` on `waterNode` drops a leaf, then ripples (see `specs/002-leaf-hit-zone/`).
 - **Randomness**: `Random` seeds process RNG used by warp jitter and leaf animation. Deterministic seeding enables reproducible tests (see `specs/001-seeded-random/`).
 - **Fireworks**: `FireworksEffect.play(in:at:)` builds a container node (rocket trail → multicolor burst with gravity / flicker / fade) and removes it after `FireworksConfig.totalEffectDuration`. See `specs/005-fireworks/`.
+- **Inspector**: Toolbar SF Symbol (`sidebar.trailing`) toggles a trailing inspector; `fireworks` binds live `FireworksConfig` (see `specs/006-inspector-toolbar/`).
 - **Agent harness**: `./scripts/agent_run.sh` + `./scripts/review.sh` produce status under `.agents/runs/` (see `docs/development/agent-automation.md`).
 
 ## Boundaries

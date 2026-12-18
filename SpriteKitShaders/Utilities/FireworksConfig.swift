@@ -78,6 +78,12 @@ struct FireworksConfig: Equatable {
     var totalEffectDuration: TimeInterval {
         launchDuration + maxBurstParticleLifetime + cleanupMargin
     }
+
+    /// Positive gravity magnitude for UI; maps to negative `gravityY` in SpriteKit.
+    var gravityMagnitude: CGFloat {
+        get { abs(gravityY) }
+        set { gravityY = -abs(newValue) }
+    }
 }
 
 /// Pure helpers for fireworks randomness and direction (no `SKNode` dependency).

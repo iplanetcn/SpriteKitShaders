@@ -8,6 +8,9 @@ import SpriteKit
 /// Demo scene that repeatedly triggers `FireworksEffect` on click (and once at start).
 final class FireworksScene: SKScene {
 
+    /// Live parameters from the inspector; applied on each new launch.
+    var config: FireworksConfig = .default
+
     // MARK: - Factory
 
     static func makeDemoScene(size: CGSize = DemoConfig.size) -> FireworksScene {
@@ -69,6 +72,6 @@ final class FireworksScene: SKScene {
     }
 
     private func launchFirework(at origin: CGPoint) {
-        FireworksEffect.play(in: self, at: origin, config: .default)
+        FireworksEffect.play(in: self, at: origin, config: config)
     }
 }

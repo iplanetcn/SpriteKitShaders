@@ -67,4 +67,14 @@ final class FireworksConfigTests: XCTestCase {
         XCTAssertLessThanOrEqual(config.burstEmitterCount, 8)
         XCTAssertLessThan(config.gravityY, 0)
     }
+
+    func testGravityMagnitudeMapsToNegativeY() {
+        var config = FireworksConfig.default
+        config.gravityMagnitude = 320
+        XCTAssertEqual(config.gravityY, -320, accuracy: 0.0001)
+        XCTAssertEqual(config.gravityMagnitude, 320, accuracy: 0.0001)
+
+        config.gravityMagnitude = -50
+        XCTAssertEqual(config.gravityY, -50, accuracy: 0.0001)
+    }
 }

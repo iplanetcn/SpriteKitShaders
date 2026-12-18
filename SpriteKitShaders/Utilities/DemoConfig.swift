@@ -11,4 +11,7 @@ enum DemoConfig {
 
     /// Ideal sidebar column width for `NavigationSplitView` default window sizing.
     static let sidebarIdealWidth: CGFloat = 180
+
+    /// Ideal trailing inspector column width.
+    static let inspectorIdealWidth: CGFloat = 280
 }
