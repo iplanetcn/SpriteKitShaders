@@ -2,17 +2,17 @@
 
 ## Summary
 
-Add a Sidebar destination `liquid-simulate` with two interactive cups (left empty, right half-full). Water uses an `SKShader` for surface waves, highlight, and transparency. Cups support drag/tilt; motion drives slosh, splash, and overflow. Tilting a cup near the other pours water continuously with live fill updates. Parameters live in a centralized `LiquidConfig` exposed in the inspector.
+Add a Sidebar destination `liquid-simulate` with two interactive cups (left empty, right half-full). Water is a **particle fluid** (SpriteKit physics beads) rendered with a **LiquidKit-style metaball** (`SKEffectNode` + blur/threshold tint), inspired by LiquidKit / Magnum APIC particle fluids / spritekit-water-node disturbance. Cups support drag/tilt; tilting past an overflow lid spills particles that can pour into a nearby cup. Parameters live in `LiquidConfig` in the inspector.
 
 ## Goals
 
 - Sidebar entry titled exactly `liquid-simulate` opens a dedicated `LiquidSimulateScene`.
 - Layout: left cup starts empty (`fill ≈ 0`); right cup starts half-full (`fill ≈ 0.5`).
-- Water rendering via fragment shader: animated surface waves, specular highlight, configurable color/alpha.
-- Inspector exposes: water levels (left/right), wave amplitude, wave frequency, color, transparency, viscosity, overflow threshold, pour speed (plus reset).
-- Mouse (and trackpad-equivalent) drag moves a cup; modifier-drag (or equivalent) tilts it. Motion velocity/acceleration feeds surface slosh; past overflow threshold, water spills/splashes.
-- When a tilted cup is close enough to the other and tipping toward it, water transfers continuously; both fill levels update in real time (scene + inspector sync).
-- Structure stays clear: config / pure physics helpers / shader helper / cup node / scene / SwiftUI host — matching fireworks demo patterns.
+- Water is physics particles fused visually via metaball CIFilter (blur + threshold tint); color/alpha/blur/highlight tunable.
+- Inspector exposes: levels, disturbance amp/freq, color, transparency, blur, viscosity, overflow threshold, pour speed, particle budget (plus reset).
+- Drag moves a cup; ⌥-drag tilts. Rim lid opens past overflow threshold so particles spill under gravity; near a peer cup, pour guidance helps stream into it.
+- Fill levels are derived from particles inside each cup and sync to the inspector.
+- Structure: `LiquidConfig` / `LiquidPhysics` / `LiquidMetaballFilter` / `FluidParticleFactory` / `CupNode` / `LiquidSimulateScene` / SwiftUI host.
 - Existing `water-shader` and `fireworks` destinations remain unchanged.
 
 ## Non-goals

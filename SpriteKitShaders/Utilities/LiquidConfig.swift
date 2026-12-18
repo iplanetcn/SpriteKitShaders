@@ -10,73 +10,72 @@ import Foundation
 import AppKit
 #endif
 
-/// Centralized inspector parameters for the LiquidSimulate demo.
+/// Centralized inspector parameters for the LiquidSimulate particle-fluid demo.
 struct LiquidConfig: Equatable {
-    // MARK: - Fill levels (0...1)
+    // MARK: - Fill levels (0...1) — mapped to particle counts
 
-    /// Left cup fill fraction.
     var leftFillLevel: CGFloat
-    /// Right cup fill fraction.
     var rightFillLevel: CGFloat
 
-    // MARK: - Surface wave (shader)
+    // MARK: - Surface disturbance (WaterJoint-inspired)
 
-    /// Horizontal/vertical wave displacement amplitude in UV space.
+    /// Impulse scale applied to particles when the cup accelerates.
     var waveAmplitude: CGFloat
-    /// Wave spatial frequency along the surface.
+    /// How quickly disturbance oscillates / decays (higher = snappier ripples).
     var waveFrequency: CGFloat
 
-    // MARK: - Appearance
+    // MARK: - Appearance (LiquidKit metaball)
 
-    /// Red channel of the water tint (0...1).
     var colorRed: CGFloat
-    /// Green channel of the water tint (0...1).
     var colorGreen: CGFloat
-    /// Blue channel of the water tint (0...1).
     var colorBlue: CGFloat
-    /// Base water opacity (0...1).
+    /// Liquid opacity after threshold (0...1).
     var transparency: CGFloat
-    /// Specular highlight strength on the surface band.
+    /// Specular / bright-edge boost on the metaball threshold band.
     var highlightStrength: CGFloat
+    /// Gaussian blur radius for metaball fusion (LiquidKit-style).
+    var blurRadius: CGFloat
 
     // MARK: - Dynamics
 
-    /// Damping of surface slosh velocity (higher = settles faster / “thicker”).
+    /// Maps to particle linear damping (higher = thicker).
     var viscosity: CGFloat
-    /// Absolute tilt (radians) at which water begins to spill.
+    /// Absolute tilt (radians) before the cup rim lid opens and fluid can spill.
     var overflowThreshold: CGFloat
-    /// Base fill transferred per second when spilling at full tip.
+    /// Extra ejection impulse scale when particles leave the rim.
     var pourSpeed: CGFloat
-    /// Max distance between cup centers for a continuous pour into the peer.
+    /// Hint distance for aligning pour toward the peer cup (soft guidance).
     var pourProximity: CGFloat
+
+    // MARK: - Particle budget
+
+    /// Particles that represent a completely full cup.
+    var maxParticlesPerCup: Int
+    /// Circle radius of each fluid bead.
+    var particleRadius: CGFloat
 
     // MARK: - Defaults
 
     static let `default` = LiquidConfig(
         leftFillLevel: 0,
         rightFillLevel: 0.5,
-        waveAmplitude: 0.018,
-        waveFrequency: 10,
+        waveAmplitude: 0.35,
+        waveFrequency: 8,
         colorRed: 0.22,
         colorGreen: 0.55,
         colorBlue: 0.92,
-        transparency: 0.78,
-        highlightStrength: 0.55,
-        viscosity: 2.8,
-        overflowThreshold: 0.45,
-        pourSpeed: 0.35,
-        pourProximity: 220
+        transparency: 0.82,
+        highlightStrength: 0.45,
+        blurRadius: 22,
+        viscosity: 2.4,
+        overflowThreshold: 0.55,
+        pourSpeed: 0.55,
+        pourProximity: 240,
+        maxParticlesPerCup: 36,
+        particleRadius: 9
     )
 
-    // MARK: - Derived
-
-    /// Water tint as `CGColor` components for shader uniforms.
-    var waterColorComponents: (r: CGFloat, g: CGFloat, b: CGFloat) {
-        (colorRed, colorGreen, colorBlue)
-    }
-
 #if canImport(AppKit)
-    /// SwiftUI / AppKit color bridge for the inspector color picker.
     var waterNSColor: NSColor {
         get {
             NSColor(
@@ -101,99 +100,103 @@ struct LiquidConfig: Equatable {
 #endif
 }
 
-/// Pure helpers for cup liquid dynamics (no `SKNode` dependency).
+/// Pure helpers for particle-fluid mapping (no `SKNode` dependency).
 enum LiquidPhysics {
-    /// Integrates surface slosh using horizontal acceleration and viscosity damping.
-    static func integrateSlosh(
-        offset: CGFloat,
-        velocity: CGFloat,
-        horizontalAcceleration: CGFloat,
-        tiltRadians: CGFloat,
-        viscosity: CGFloat,
-        deltaTime: CGFloat
-    ) -> (offset: CGFloat, velocity: CGFloat) {
-        let dt = max(0, deltaTime)
-        guard dt > 0 else { return (offset, velocity) }
-
-        // Acceleration from motion + gravity-like pull from cup tilt.
-        let drive = -horizontalAcceleration * 0.004 - sin(tiltRadians) * 6.0
-        let damping = max(0.05, viscosity)
-        var nextVelocity = velocity + drive * dt
-        nextVelocity *= exp(-damping * dt)
-        var nextOffset = offset + nextVelocity * dt
-        // Soft spring back toward level.
-        nextVelocity += -nextOffset * 8.0 * dt
-        nextOffset = min(1, max(-1, nextOffset))
-        return (nextOffset, nextVelocity)
+    static func clampedFill(_ value: CGFloat) -> CGFloat {
+        min(1, max(0, value))
     }
 
-    /// Fill lost per second when tilted past the overflow threshold.
-    static func spillRate(
-        fillLevel: CGFloat,
-        tiltRadians: CGFloat,
-        overflowThreshold: CGFloat,
-        pourSpeed: CGFloat,
-        viscosity: CGFloat
-    ) -> CGFloat {
-        let fill = min(1, max(0, fillLevel))
-        guard fill > 0.001 else { return 0 }
-
-        let tip = abs(tiltRadians)
-        let threshold = max(0.05, overflowThreshold)
-        guard tip > threshold else { return 0 }
-
-        let maxTip = CGFloat.pi / 2
-        let excess = min(1, (tip - threshold) / max(0.05, maxTip - threshold))
-        let thickness = 1 / max(0.35, viscosity * 0.35)
-        return pourSpeed * excess * fill * thickness
+    /// Converts a fill fraction to a particle count.
+    static func particleCount(fillLevel: CGFloat, maxParticles: Int) -> Int {
+        let maxCount = max(0, maxParticles)
+        guard maxCount > 0 else { return 0 }
+        return Int((clampedFill(fillLevel) * CGFloat(maxCount)).rounded())
     }
 
-    /// Whether the source cup can pour into the target based on proximity and tip direction.
-    static func canPour(
+    /// Converts a particle count back to a fill fraction.
+    static func fillLevel(particleCount: Int, maxParticles: Int) -> CGFloat {
+        let maxCount = max(1, maxParticles)
+        return clampedFill(CGFloat(max(0, particleCount)) / CGFloat(maxCount))
+    }
+
+    /// Linear damping from viscosity (LiquidKit particles used low restitution + mass).
+    static func linearDamping(viscosity: CGFloat) -> CGFloat {
+        min(8, max(0.05, viscosity * 0.85))
+    }
+
+    /// Restitution shrinks as viscosity rises (thicker liquid is less bouncy).
+    static func restitution(viscosity: CGFloat) -> CGFloat {
+        let t = min(1, max(0, (viscosity - 0.4) / 7.6))
+        return 0.28 * (1 - t) + 0.02 * t
+    }
+
+    /// Whether the rim lid should stay closed for the current tilt.
+    static func isLidClosed(tiltRadians: CGFloat, overflowThreshold: CGFloat) -> Bool {
+        abs(tiltRadians) <= max(0.05, overflowThreshold)
+    }
+
+    /// Soft pour guidance: unit vector from source toward target when in range and tipping that way.
+    static func pourGuidance(
         from sourcePosition: CGPoint,
         sourceTilt: CGFloat,
         to targetPosition: CGPoint,
         proximity: CGFloat
-    ) -> Bool {
+    ) -> CGVector? {
         let dx = targetPosition.x - sourcePosition.x
         let dy = targetPosition.y - sourcePosition.y
         let distance = (dx * dx + dy * dy).squareRoot()
-        guard distance <= proximity, distance > 0.001 else { return false }
+        guard distance <= proximity, distance > 0.001 else { return nil }
 
-        // Tip sign: negative rotation spills toward +X (right), positive toward -X (left).
         let tipDirection: CGFloat = sourceTilt < 0 ? 1 : (sourceTilt > 0 ? -1 : 0)
-        guard tipDirection != 0 else { return false }
-
+        guard tipDirection != 0 else { return nil }
         let towardTarget: CGFloat = dx >= 0 ? 1 : -1
-        return tipDirection == towardTarget
+        guard tipDirection == towardTarget else { return nil }
+
+        return CGVector(dx: dx / distance, dy: dy / distance)
     }
 
-    /// Applies a spill over `deltaTime`, optionally transferring into a peer cup.
-    static func applySpill(
-        sourceFill: CGFloat,
-        targetFill: CGFloat,
-        spillPerSecond: CGFloat,
-        transfersToTarget: Bool,
+    /// Disturbance impulse magnitude from cup acceleration (wave amp/freq).
+    static func disturbanceImpulse(
+        acceleration: CGFloat,
+        waveAmplitude: CGFloat,
+        waveFrequency: CGFloat,
         deltaTime: CGFloat
-    ) -> (sourceFill: CGFloat, targetFill: CGFloat, spilled: CGFloat) {
-        let dt = max(0, deltaTime)
-        let amount = min(sourceFill, max(0, spillPerSecond) * dt)
-        guard amount > 0 else {
-            return (sourceFill, targetFill, 0)
-        }
-
-        let nextSource = max(0, sourceFill - amount)
-        if transfersToTarget {
-            let nextTarget = min(1, targetFill + amount)
-            let accepted = nextTarget - targetFill
-            // Any overflow past a full target is lost as splash.
-            return (nextSource, nextTarget, amount - accepted)
-        }
-        return (nextSource, targetFill, amount)
+    ) -> CGFloat {
+        let accel = abs(acceleration)
+        guard accel > 80 else { return 0 }
+        let freq = max(0.5, waveFrequency)
+        let pulse = 0.5 + 0.5 * sin(accel * 0.01 * freq)
+        return waveAmplitude * min(1.5, accel / 1200) * pulse * max(0, deltaTime) * 60
     }
 
-    /// Clamps a fill fraction into `0...1`.
-    static func clampedFill(_ value: CGFloat) -> CGFloat {
-        min(1, max(0, value))
+    /// Grid spawn positions inside a cup’s local interior (bottom-up fill).
+    static func spawnPositions(
+        count: Int,
+        innerWidth: CGFloat,
+        innerHeight: CGFloat,
+        particleRadius: CGFloat
+    ) -> [CGPoint] {
+        guard count > 0 else { return [] }
+        let spacing = max(particleRadius * 1.65, 4)
+        let usableWidth = max(spacing, innerWidth - particleRadius * 2)
+        let cols = max(1, Int(usableWidth / spacing))
+        var points: [CGPoint] = []
+        points.reserveCapacity(count)
+
+        var row = 0
+        while points.count < count {
+            let y = -innerHeight * 0.5 + particleRadius + CGFloat(row) * spacing
+            if y > innerHeight * 0.45 { break }
+            let rowOffset = row.isMultiple(of: 2) ? 0 : spacing * 0.5
+            for col in 0..<cols {
+                if points.count >= count { break }
+                let x = -usableWidth * 0.5 + rowOffset + CGFloat(col) * spacing
+                if abs(x) > usableWidth * 0.5 + particleRadius { continue }
+                points.append(CGPoint(x: x, y: y))
+            }
+            row += 1
+            if row > 64 { break }
+        }
+        return points
     }
 }

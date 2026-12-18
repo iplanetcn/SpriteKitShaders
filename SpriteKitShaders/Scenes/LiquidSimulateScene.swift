@@ -2,20 +2,21 @@
 //  LiquidSimulateScene.swift
 //  SpriteKitShaders
 //
+//  Particle + metaball fluid (LiquidKit / Magnum-inspired) with pourable cups.
+//
 
 import SpriteKit
 
-/// Interactive two-cup liquid demo with shader water, slosh, splash, and pouring.
+/// Interactive two-cup liquid demo using physics particles and metaball rendering.
 final class LiquidSimulateScene: SKScene {
 
-    /// Live parameters from the inspector.
     private(set) var config: LiquidConfig = .default
-
-    /// Called when pour/spill changes fill levels so the inspector can stay in sync.
     var onFillLevelsChanged: ((CGFloat, CGFloat) -> Void)?
 
     private var leftCup: CupNode!
     private var rightCup: CupNode!
+    private var fluidLayer: SKEffectNode!
+    private var metaballFilter = LiquidMetaballFilter()
     private var hintLabel: SKLabelNode!
 
     private var draggedCup: CupNode?
@@ -24,17 +25,18 @@ final class LiquidSimulateScene: SKScene {
 
     private var lastFillSyncLeft: CGFloat = -1
     private var lastFillSyncRight: CGFloat = -1
+    private var previousUpdateTime: TimeInterval?
+    private var disturbancePhase: CGFloat = 0
 
-    private static let cupSize = CGSize(width: 120, height: 160)
-    private static let maxTilt: CGFloat = .pi / 2.4
-    private static let splashActionKeyPrefix = "liquid.splash."
+    private static let cupSize = CGSize(width: 130, height: 170)
+    private static let maxTilt: CGFloat = .pi / 2.2
 
     // MARK: - Factory
 
     static func makeDemoScene(size: CGSize = DemoConfig.size) -> LiquidSimulateScene {
         let scene = LiquidSimulateScene(size: size)
         scene.anchorPoint = CGPoint(x: 0.5, y: 0.5)
-        scene.backgroundColor = SKColor(red: 0.12, green: 0.14, blue: 0.18, alpha: 1)
+        scene.backgroundColor = SKColor(red: 0.10, green: 0.12, blue: 0.16, alpha: 1)
         scene.scaleMode = .aspectFit
         return scene
     }
@@ -43,7 +45,10 @@ final class LiquidSimulateScene: SKScene {
 
     override init(size: CGSize) {
         super.init(size: size)
+        physicsWorld.gravity = CGVector(dx: 0, dy: -9.8 * 120)
+        physicsWorld.speed = 1
         buildScene()
+        rebuildAllParticles()
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -55,19 +60,25 @@ final class LiquidSimulateScene: SKScene {
     func applyConfig(_ config: LiquidConfig) {
         let previous = self.config
         self.config = config
+        metaballFilter.apply(config: config)
+        fluidLayer.filter = metaballFilter
 
-        let leftFillChanged = abs(config.leftFillLevel - previous.leftFillLevel) > 0.0005
-        let rightFillChanged = abs(config.rightFillLevel - previous.rightFillLevel) > 0.0005
+        let budgetChanged =
+            config.maxParticlesPerCup != previous.maxParticlesPerCup
+            || abs(config.particleRadius - previous.particleRadius) > 0.01
 
-        if leftFillChanged {
-            leftCup.setFillLevel(config.leftFillLevel)
+        if budgetChanged {
+            rebuildAllParticles()
+        } else {
+            reconcileParticles(in: leftCup, targetFill: config.leftFillLevel)
+            reconcileParticles(in: rightCup, targetFill: config.rightFillLevel)
+            for child in fluidLayer.children {
+                FluidParticleFactory.applyDynamics(child, config: config)
+            }
         }
-        if rightFillChanged {
-            rightCup.setFillLevel(config.rightFillLevel)
-        }
 
-        leftCup.applyVisuals(config: config)
-        rightCup.applyVisuals(config: config)
+        leftCup.updateLid(overflowThreshold: config.overflowThreshold)
+        rightCup.updateLid(overflowThreshold: config.overflowThreshold)
     }
 
     // MARK: - Lifecycle
@@ -80,16 +91,15 @@ final class LiquidSimulateScene: SKScene {
 
     override func update(_ currentTime: TimeInterval) {
         super.update(currentTime)
+        let dt = CGFloat(min(1.0 / 30.0, deltaTime(currentTime)))
 
-        let dt = CGFloat(min(1.0 / 30.0, lastDeltaTime(currentTime)))
+        leftCup.updateLid(overflowThreshold: config.overflowThreshold)
+        rightCup.updateLid(overflowThreshold: config.overflowThreshold)
 
-        for cup in [leftCup!, rightCup!] {
-            cup.advanceMotion(deltaTime: dt, viscosity: config.viscosity)
-            cup.applyVisuals(config: config)
-        }
-
-        processSpill(from: leftCup, to: rightCup, deltaTime: dt)
-        processSpill(from: rightCup, to: leftCup, deltaTime: dt)
+        applyDisturbance(to: leftCup, deltaTime: dt)
+        applyDisturbance(to: rightCup, deltaTime: dt)
+        applyPourGuidance(deltaTime: dt)
+        cullEscapedParticles()
         syncFillLevelsIfNeeded()
     }
 
@@ -113,126 +123,163 @@ final class LiquidSimulateScene: SKScene {
     // MARK: - Private — build
 
     private func buildScene() {
-        let table = SKSpriteNode(color: SKColor(red: 0.18, green: 0.2, blue: 0.24, alpha: 1), size: CGSize(width: size.width, height: 90))
-        table.position = CGPoint(x: 0, y: -size.height * 0.38)
-        table.zPosition = -5
+        let table = SKSpriteNode(
+            color: SKColor(red: 0.16, green: 0.18, blue: 0.22, alpha: 1),
+            size: CGSize(width: size.width, height: 70)
+        )
+        table.position = CGPoint(x: 0, y: -size.height * 0.40)
+        table.zPosition = -8
         addChild(table)
 
-        leftCup = CupNode(size: Self.cupSize, fillLevel: config.leftFillLevel)
-        leftCup.position = CGPoint(x: -180, y: -40)
+        let ground = SKNode()
+        ground.position = CGPoint(x: 0, y: -size.height * 0.46)
+        let groundBody = SKPhysicsBody(edgeFrom: CGPoint(x: -size.width, y: 0), to: CGPoint(x: size.width, y: 0))
+        groundBody.categoryBitMask = LiquidPhysicsCategory.ground
+        groundBody.collisionBitMask = LiquidPhysicsCategory.fluid
+        ground.physicsBody = groundBody
+        addChild(ground)
+
+        fluidLayer = SKEffectNode()
+        fluidLayer.zPosition = 2
+        fluidLayer.shouldEnableEffects = true
+        fluidLayer.shouldCenterFilter = true
+        fluidLayer.shouldRasterize = false
+        metaballFilter.apply(config: config)
+        fluidLayer.filter = metaballFilter
+        addChild(fluidLayer)
+
+        leftCup = CupNode(size: Self.cupSize)
+        leftCup.position = CGPoint(x: -190, y: -30)
         leftCup.name = "cup.left"
+        leftCup.zPosition = 4
         addChild(leftCup)
 
-        rightCup = CupNode(size: Self.cupSize, fillLevel: config.rightFillLevel)
-        rightCup.position = CGPoint(x: 180, y: -40)
+        rightCup = CupNode(size: Self.cupSize)
+        rightCup.position = CGPoint(x: 190, y: -30)
         rightCup.name = "cup.right"
+        rightCup.zPosition = 4
         addChild(rightCup)
 
-        leftCup.applyVisuals(config: config)
-        rightCup.applyVisuals(config: config)
+        leftCup.updateLid(overflowThreshold: config.overflowThreshold)
+        rightCup.updateLid(overflowThreshold: config.overflowThreshold)
 
-        hintLabel = SKLabelNode(text: "Drag to move · ⌥-drag to tilt · pour when cups are close")
+        hintLabel = SKLabelNode(text: "Drag move · ⌥-tilt to pour · particle metaball fluid")
         hintLabel.fontName = "HelveticaNeue"
         hintLabel.fontSize = 14
         hintLabel.fontColor = SKColor(white: 0.78, alpha: 0.9)
-        hintLabel.position = CGPoint(x: 0, y: -size.height * 0.44)
-        hintLabel.zPosition = 10
+        hintLabel.position = CGPoint(x: 0, y: -size.height * 0.455)
+        hintLabel.zPosition = 20
         addChild(hintLabel)
-
-        lastFillSyncLeft = leftCup.fillLevel
-        lastFillSyncRight = rightCup.fillLevel
     }
 
-    // MARK: - Private — drag
+    // MARK: - Private — particles
 
-    private func beginDrag(at point: CGPoint, optionTilting: Bool) {
-        let cup = hitCup(at: point)
-        draggedCup = cup
-        isTilting = optionTilting
-        guard let cup else { return }
-        dragOffset = CGPoint(x: cup.position.x - point.x, y: cup.position.y - point.y)
-        cup.zPosition = 20
-        cup.resetMotionBaseline()
+    private func rebuildAllParticles() {
+        fluidLayer.removeAllChildren()
+        spawnParticles(in: leftCup, fill: config.leftFillLevel)
+        spawnParticles(in: rightCup, fill: config.rightFillLevel)
+        lastFillSyncLeft = config.leftFillLevel
+        lastFillSyncRight = config.rightFillLevel
     }
 
-    private func continueDrag(at point: CGPoint, optionTilting: Bool) {
-        guard let cup = draggedCup else { return }
-        isTilting = optionTilting
+    private func spawnParticles(in cup: CupNode, fill: CGFloat) {
+        let count = LiquidPhysics.particleCount(fillLevel: fill, maxParticles: config.maxParticlesPerCup)
+        addParticles(count: count, in: cup)
+    }
 
-        if isTilting {
-            let dx = point.x - cup.position.x
-            let targetTilt = max(-Self.maxTilt, min(Self.maxTilt, -dx / 140))
-            cup.zRotation = targetTilt
-        } else {
-            let proposed = CGPoint(x: point.x + dragOffset.x, y: point.y + dragOffset.y)
-            cup.position = clampCupPosition(proposed)
+    private func reconcileParticles(in cup: CupNode, targetFill: CGFloat) {
+        let target = LiquidPhysics.particleCount(fillLevel: targetFill, maxParticles: config.maxParticlesPerCup)
+        let inside = particleNodes().filter { cup.containsFluidPoint($0.position) }
+        if inside.count < target {
+            addParticles(count: target - inside.count, in: cup)
+        } else if inside.count > target {
+            let removeCount = inside.count - target
+            for node in inside.suffix(removeCount) {
+                node.removeFromParent()
+            }
         }
     }
 
-    private func endDrag() {
-        draggedCup?.zPosition = 0
-        draggedCup = nil
-        isTilting = false
+    private func addParticles(count: Int, in cup: CupNode) {
+        guard count > 0 else { return }
+        let locals = cup.localSpawnPoints(count: count, particleRadius: config.particleRadius)
+        for local in locals {
+            let particle = FluidParticleFactory.makeParticle(radius: config.particleRadius, config: config)
+            particle.position = cup.convert(local, to: self)
+            fluidLayer.addChild(particle)
+        }
     }
 
-    private func hitCup(at point: CGPoint) -> CupNode? {
-        let candidates = [leftCup!, rightCup!]
-        return candidates.first { $0.containsPointInScene(point, scene: self) }
+    private func particleNodes() -> [SKNode] {
+        fluidLayer.children.filter { $0.name == "fluid.particle" }
     }
 
-    private func clampCupPosition(_ point: CGPoint) -> CGPoint {
-        let marginX = size.width * 0.42
-        let marginY = size.height * 0.32
-        return CGPoint(
-            x: max(-marginX, min(marginX, point.x)),
-            y: max(-marginY, min(marginY, point.y))
-        )
+    private func fill(for cup: CupNode) -> CGFloat {
+        let inside = particleNodes().filter { cup.containsFluidPoint($0.position) }.count
+        return LiquidPhysics.fillLevel(particleCount: inside, maxParticles: config.maxParticlesPerCup)
     }
 
-    // MARK: - Private — spill / pour
+    // MARK: - Private — dynamics
 
-    private func processSpill(from source: CupNode, to target: CupNode, deltaTime: CGFloat) {
-        let rate = LiquidPhysics.spillRate(
-            fillLevel: source.fillLevel,
-            tiltRadians: source.zRotation,
-            overflowThreshold: config.overflowThreshold,
-            pourSpeed: config.pourSpeed,
-            viscosity: config.viscosity
-        )
-        guard rate > 0.0001 else { return }
-
-        let transfers = LiquidPhysics.canPour(
-            from: source.position,
-            sourceTilt: source.zRotation,
-            to: target.position,
-            proximity: config.pourProximity
-        )
-
-        let result = LiquidPhysics.applySpill(
-            sourceFill: source.fillLevel,
-            targetFill: target.fillLevel,
-            spillPerSecond: rate,
-            transfersToTarget: transfers,
+    private func applyDisturbance(to cup: CupNode, deltaTime: CGFloat) {
+        let accel = cup.sampleAcceleration(deltaTime: deltaTime)
+        let impulse = LiquidPhysics.disturbanceImpulse(
+            acceleration: accel,
+            waveAmplitude: config.waveAmplitude,
+            waveFrequency: config.waveFrequency,
             deltaTime: deltaTime
         )
+        guard impulse > 0.002 else { return }
 
-        let transferredOrLost = source.fillLevel - result.sourceFill
-        source.setFillLevel(result.sourceFill)
-        target.setFillLevel(result.targetFill)
+        disturbancePhase += config.waveFrequency * deltaTime
+        let dir: CGFloat = sin(disturbancePhase) >= 0 ? 1 : -1
+        for particle in particleNodes() where cup.containsFluidPoint(particle.position) {
+            particle.physicsBody?.applyImpulse(
+                CGVector(dx: dir * impulse * 0.35, dy: impulse * 0.15)
+            )
+        }
+    }
 
-        guard transferredOrLost > 0.00005 else { return }
+    private func applyPourGuidance(deltaTime: CGFloat) {
+        let pairs: [(CupNode, CupNode)] = [(leftCup, rightCup), (rightCup, leftCup)]
+        for (source, target) in pairs {
+            guard !LiquidPhysics.isLidClosed(
+                tiltRadians: source.zRotation,
+                overflowThreshold: config.overflowThreshold
+            ) else { continue }
 
-        if transfers && result.spilled <= 0.00005 {
-            spawnPourStream(from: source, to: target)
-        } else {
-            spawnSplash(from: source, intensity: max(result.spilled, transferredOrLost))
+            guard let guidance = LiquidPhysics.pourGuidance(
+                from: source.position,
+                sourceTilt: source.zRotation,
+                to: target.position,
+                proximity: config.pourProximity
+            ) else { continue }
+
+            let forceScale = config.pourSpeed * 420 * deltaTime
+            let rim = source.rimPointInScene()
+            for particle in particleNodes() {
+                let d = particle.position.distance(to: rim)
+                guard d < 70, source.containsFluidPoint(particle.position) || d < 36 else { continue }
+                particle.physicsBody?.applyForce(
+                    CGVector(dx: guidance.dx * forceScale, dy: guidance.dy * forceScale + forceScale * 0.15)
+                )
+            }
+        }
+    }
+
+    private func cullEscapedParticles() {
+        let bound = size.height * 0.55
+        for particle in particleNodes() {
+            if particle.position.y < -bound || abs(particle.position.x) > size.width * 0.55 {
+                particle.removeFromParent()
+            }
         }
     }
 
     private func syncFillLevelsIfNeeded() {
-        let left = leftCup.fillLevel
-        let right = rightCup.fillLevel
-        guard abs(left - lastFillSyncLeft) > 0.002 || abs(right - lastFillSyncRight) > 0.002 else {
+        let left = fill(for: leftCup)
+        let right = fill(for: rightCup)
+        guard abs(left - lastFillSyncLeft) > 0.01 || abs(right - lastFillSyncRight) > 0.01 else {
             return
         }
         lastFillSyncLeft = left
@@ -240,74 +287,48 @@ final class LiquidSimulateScene: SKScene {
         onFillLevelsChanged?(left, right)
     }
 
-    // MARK: - Private — VFX
+    // MARK: - Private — drag
 
-    private func spawnSplash(from cup: CupNode, intensity: CGFloat) {
-        let key = Self.splashActionKeyPrefix + (cup.name ?? "cup")
-        // Throttle overlapping splash bursts per cup.
-        if cup.action(forKey: key) != nil { return }
+    private func beginDrag(at point: CGPoint, optionTilting: Bool) {
+        let cup = [leftCup!, rightCup!].first { $0.hitTest(scenePoint: point) }
+        draggedCup = cup
+        isTilting = optionTilting
+        guard let cup else { return }
+        dragOffset = CGPoint(x: cup.position.x - point.x, y: cup.position.y - point.y)
+        cup.zPosition = 12
+        cup.resetMotionBaseline()
+    }
 
-        let count = min(14, max(3, Int(intensity * 80)))
-        let origin = cup.pourOriginInScene()
-        let tipSign: CGFloat = cup.zRotation < 0 ? 1 : -1
-
-        for index in 0..<count {
-            let drop = SKShapeNode(circleOfRadius: CGFloat.random(in: 1.5...3.5))
-            drop.fillColor = SKColor(
-                red: config.colorRed,
-                green: config.colorGreen,
-                blue: config.colorBlue,
-                alpha: config.transparency
+    private func continueDrag(at point: CGPoint, optionTilting: Bool) {
+        guard let cup = draggedCup else { return }
+        isTilting = optionTilting
+        if isTilting {
+            let dx = point.x - cup.position.x
+            cup.zRotation = max(-Self.maxTilt, min(Self.maxTilt, -dx / 130))
+            cup.updateLid(overflowThreshold: config.overflowThreshold)
+        } else {
+            cup.position = clampCupPosition(
+                CGPoint(x: point.x + dragOffset.x, y: point.y + dragOffset.y)
             )
-            drop.strokeColor = .clear
-            drop.position = origin
-            drop.zPosition = 5
-            addChild(drop)
-
-            let dx = tipSign * CGFloat.random(in: 20...90) + CGFloat.random(in: -15...15)
-            let dy = CGFloat.random(in: 10...70)
-            let move = SKAction.moveBy(x: dx, y: dy, duration: 0.35).byEasingOut()
-            let fade = SKAction.fadeOut(withDuration: 0.35)
-            let fall = SKAction.moveBy(x: 0, y: -80, duration: 0.45).byEasingIn()
-            drop.run(.sequence([
-                .group([move, fade]),
-                fall,
-                .removeFromParent()
-            ]))
-
-            if index == 0 {
-                cup.run(.wait(forDuration: 0.12), withKey: key)
-            }
         }
     }
 
-    private func spawnPourStream(from source: CupNode, to target: CupNode) {
-        let key = "liquid.pour." + (source.name ?? "cup")
-        if source.action(forKey: key) != nil { return }
-
-        let drop = SKShapeNode(circleOfRadius: 2.2)
-        drop.fillColor = SKColor(
-            red: config.colorRed,
-            green: config.colorGreen,
-            blue: config.colorBlue,
-            alpha: min(1, config.transparency + 0.1)
-        )
-        drop.strokeColor = .clear
-        drop.position = source.pourOriginInScene()
-        drop.zPosition = 4
-        addChild(drop)
-
-        let destination = target.position
-        let travel = SKAction.move(to: destination, duration: 0.28).byEasingIn()
-        drop.run(.sequence([travel, .fadeOut(withDuration: 0.08), .removeFromParent()]))
-        source.run(.wait(forDuration: 0.07), withKey: key)
+    private func endDrag() {
+        draggedCup?.zPosition = 4
+        draggedCup = nil
+        isTilting = false
     }
 
-    // MARK: - Private — timing
+    private func clampCupPosition(_ point: CGPoint) -> CGPoint {
+        let marginX = size.width * 0.40
+        let marginY = size.height * 0.30
+        return CGPoint(
+            x: max(-marginX, min(marginX, point.x)),
+            y: max(-marginY, min(marginY, point.y))
+        )
+    }
 
-    private var previousUpdateTime: TimeInterval?
-
-    private func lastDeltaTime(_ currentTime: TimeInterval) -> TimeInterval {
+    private func deltaTime(_ currentTime: TimeInterval) -> TimeInterval {
         defer { previousUpdateTime = currentTime }
         guard let previousUpdateTime else { return 1.0 / 60.0 }
         let dt = currentTime - previousUpdateTime

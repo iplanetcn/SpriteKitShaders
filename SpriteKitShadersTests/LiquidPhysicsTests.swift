@@ -14,87 +14,59 @@ final class LiquidPhysicsTests: XCTestCase {
         XCTAssertEqual(LiquidPhysics.clampedFill(1.5), 1, accuracy: 0.0001)
     }
 
-    func testSpillRateZeroBelowThreshold() {
-        let rate = LiquidPhysics.spillRate(
-            fillLevel: 0.8,
-            tiltRadians: 0.2,
-            overflowThreshold: 0.45,
-            pourSpeed: 0.35,
-            viscosity: 2.8
-        )
-        XCTAssertEqual(rate, 0, accuracy: 0.0001)
+    func testParticleCountMapsFill() {
+        XCTAssertEqual(LiquidPhysics.particleCount(fillLevel: 0, maxParticles: 36), 0)
+        XCTAssertEqual(LiquidPhysics.particleCount(fillLevel: 0.5, maxParticles: 36), 18)
+        XCTAssertEqual(LiquidPhysics.particleCount(fillLevel: 1, maxParticles: 36), 36)
+        XCTAssertEqual(LiquidPhysics.particleCount(fillLevel: 1.2, maxParticles: 10), 10)
     }
 
-    func testSpillRateIncreasesWithTipAndFill() {
-        let shallow = LiquidPhysics.spillRate(
-            fillLevel: 0.2,
-            tiltRadians: 1.0,
-            overflowThreshold: 0.45,
-            pourSpeed: 0.35,
-            viscosity: 2.8
-        )
-        let deep = LiquidPhysics.spillRate(
-            fillLevel: 0.9,
-            tiltRadians: 1.0,
-            overflowThreshold: 0.45,
-            pourSpeed: 0.35,
-            viscosity: 2.8
-        )
-        XCTAssertGreaterThan(deep, shallow)
-        XCTAssertGreaterThan(shallow, 0)
+    func testFillLevelFromParticleCount() {
+        XCTAssertEqual(LiquidPhysics.fillLevel(particleCount: 0, maxParticles: 36), 0, accuracy: 0.0001)
+        XCTAssertEqual(LiquidPhysics.fillLevel(particleCount: 18, maxParticles: 36), 0.5, accuracy: 0.0001)
+        XCTAssertEqual(LiquidPhysics.fillLevel(particleCount: 40, maxParticles: 36), 1, accuracy: 0.0001)
     }
 
-    func testSpillRateZeroWhenEmpty() {
-        let rate = LiquidPhysics.spillRate(
-            fillLevel: 0,
-            tiltRadians: 1.2,
-            overflowThreshold: 0.45,
-            pourSpeed: 0.5,
-            viscosity: 1
-        )
-        XCTAssertEqual(rate, 0, accuracy: 0.0001)
+    func testHigherViscosityIncreasesDamping() {
+        let thin = LiquidPhysics.linearDamping(viscosity: 1)
+        let thick = LiquidPhysics.linearDamping(viscosity: 6)
+        XCTAssertGreaterThan(thick, thin)
     }
 
-    func testHigherViscositySlowsSpill() {
-        let thin = LiquidPhysics.spillRate(
-            fillLevel: 0.8,
-            tiltRadians: 1.0,
-            overflowThreshold: 0.4,
-            pourSpeed: 0.5,
-            viscosity: 1
-        )
-        let thick = LiquidPhysics.spillRate(
-            fillLevel: 0.8,
-            tiltRadians: 1.0,
-            overflowThreshold: 0.4,
-            pourSpeed: 0.5,
-            viscosity: 6
-        )
+    func testHigherViscosityLowersRestitution() {
+        let thin = LiquidPhysics.restitution(viscosity: 1)
+        let thick = LiquidPhysics.restitution(viscosity: 6)
         XCTAssertGreaterThan(thin, thick)
     }
 
-    func testCanPourRequiresProximityAndTipDirection() {
+    func testLidClosedBelowThreshold() {
+        XCTAssertTrue(LiquidPhysics.isLidClosed(tiltRadians: 0.2, overflowThreshold: 0.55))
+        XCTAssertFalse(LiquidPhysics.isLidClosed(tiltRadians: 0.8, overflowThreshold: 0.55))
+        XCTAssertFalse(LiquidPhysics.isLidClosed(tiltRadians: -0.9, overflowThreshold: 0.55))
+    }
+
+    func testPourGuidanceRequiresProximityAndTipDirection() {
         let source = CGPoint(x: 0, y: 0)
         let rightTarget = CGPoint(x: 100, y: 0)
 
-        XCTAssertTrue(
-            LiquidPhysics.canPour(
+        XCTAssertNotNil(
+            LiquidPhysics.pourGuidance(
                 from: source,
                 sourceTilt: -0.6,
                 to: rightTarget,
                 proximity: 220
             )
         )
-        XCTAssertFalse(
-            LiquidPhysics.canPour(
+        XCTAssertNil(
+            LiquidPhysics.pourGuidance(
                 from: source,
                 sourceTilt: 0.6,
                 to: rightTarget,
                 proximity: 220
             )
         )
-        XCTAssertFalse(
-            LiquidPhysics.canPour(
+        XCTAssertNil(
+            LiquidPhysics.pourGuidance(
                 from: source,
                 sourceTilt: -0.6,
                 to: rightTarget,
@@ -103,69 +75,49 @@ final class LiquidPhysicsTests: XCTestCase {
         )
     }
 
-    func testApplySpillTransfersToTarget() {
-        let result = LiquidPhysics.applySpill(
-            sourceFill: 0.5,
-            targetFill: 0.2,
-            spillPerSecond: 0.5,
-            transfersToTarget: true,
-            deltaTime: 0.2
+    func testDisturbanceImpulseIgnoresTinyAcceleration() {
+        let impulse = LiquidPhysics.disturbanceImpulse(
+            acceleration: 10,
+            waveAmplitude: 1,
+            waveFrequency: 8,
+            deltaTime: 1.0 / 60.0
         )
-        XCTAssertEqual(result.sourceFill, 0.4, accuracy: 0.0001)
-        XCTAssertEqual(result.targetFill, 0.3, accuracy: 0.0001)
-        XCTAssertEqual(result.spilled, 0, accuracy: 0.0001)
+        XCTAssertEqual(impulse, 0, accuracy: 0.0001)
     }
 
-    func testApplySpillLostWhenNotTransferring() {
-        let result = LiquidPhysics.applySpill(
-            sourceFill: 0.5,
-            targetFill: 0.2,
-            spillPerSecond: 0.5,
-            transfersToTarget: false,
-            deltaTime: 0.2
+    func testDisturbanceImpulseGrowsWithAcceleration() {
+        let mild = LiquidPhysics.disturbanceImpulse(
+            acceleration: 200,
+            waveAmplitude: 0.5,
+            waveFrequency: 8,
+            deltaTime: 1.0 / 60.0
         )
-        XCTAssertEqual(result.sourceFill, 0.4, accuracy: 0.0001)
-        XCTAssertEqual(result.targetFill, 0.2, accuracy: 0.0001)
-        XCTAssertEqual(result.spilled, 0.1, accuracy: 0.0001)
+        let strong = LiquidPhysics.disturbanceImpulse(
+            acceleration: 2000,
+            waveAmplitude: 0.5,
+            waveFrequency: 8,
+            deltaTime: 1.0 / 60.0
+        )
+        XCTAssertGreaterThan(strong, mild)
+        XCTAssertGreaterThan(mild, 0)
     }
 
-    func testApplySpillCapsTargetAtOne() {
-        let result = LiquidPhysics.applySpill(
-            sourceFill: 0.5,
-            targetFill: 0.95,
-            spillPerSecond: 1.0,
-            transfersToTarget: true,
-            deltaTime: 0.2
+    func testSpawnPositionsRespectCount() {
+        let points = LiquidPhysics.spawnPositions(
+            count: 12,
+            innerWidth: 90,
+            innerHeight: 120,
+            particleRadius: 9
         )
-        XCTAssertEqual(result.targetFill, 1.0, accuracy: 0.0001)
-        XCTAssertEqual(result.spilled, 0.15, accuracy: 0.0001)
-        XCTAssertEqual(result.sourceFill, 0.3, accuracy: 0.0001)
-    }
-
-    func testIntegrateSloshDampsTowardRest() {
-        var offset: CGFloat = 0.8
-        var velocity: CGFloat = 0
-        for _ in 0..<120 {
-            let next = LiquidPhysics.integrateSlosh(
-                offset: offset,
-                velocity: velocity,
-                horizontalAcceleration: 0,
-                tiltRadians: 0,
-                viscosity: 3,
-                deltaTime: 1.0 / 60.0
-            )
-            offset = next.offset
-            velocity = next.velocity
-        }
-        XCTAssertLessThan(abs(offset), 0.15)
-        XCTAssertLessThan(abs(velocity), 0.4)
+        XCTAssertEqual(points.count, 12)
+        XCTAssertTrue(points.allSatisfy { abs($0.x) <= 50 })
     }
 
     func testDefaultConfigInitialFills() {
         let config = LiquidConfig.default
         XCTAssertEqual(config.leftFillLevel, 0, accuracy: 0.0001)
         XCTAssertEqual(config.rightFillLevel, 0.5, accuracy: 0.0001)
-        XCTAssertGreaterThan(config.pourSpeed, 0)
-        XCTAssertGreaterThan(config.overflowThreshold, 0)
+        XCTAssertEqual(config.maxParticlesPerCup, 36)
+        XCTAssertGreaterThan(config.blurRadius, 0)
     }
 }

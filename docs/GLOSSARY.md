@@ -23,9 +23,9 @@
 | Inspector | Trailing SwiftUI pane toggled from the toolbar for demo parameter controls |
 | fireworkSparkShader | Fragment shader for each firework spark: hue rotate, edge flicker, local UV warp |
 | FireworkSparkShader | Shared `SKShader` helper; uniforms global, hue/seed via `SKAttribute` per sprite |
-| LiquidSimulateScene | Sidebar demo with two interactive cups, slosh/spill/pour, and shader water |
-| CupNode | Glass outline + shaded water sprite for one cup |
-| LiquidConfig | Centralized inspector parameters for liquid appearance and pour dynamics |
-| LiquidPhysics | Pure helpers for slosh integration, spill rate, pour eligibility, and fill transfer |
-| liquidSurfaceShader | Fragment shader for cup fill mask, waves, highlight, and transparency |
-| LiquidSurfaceShader | Factory for per-cup `SKShader` instances (uniforms must not be shared) |
+| LiquidSimulateScene | Sidebar demo: particle fluid in two cups with metaball pour |
+| CupNode | Glass outline + open-top edge walls + tilt-gated rim lid |
+| LiquidConfig | Inspector parameters for fill, viscosity, metaball look, pour dynamics |
+| LiquidPhysics | Pure helpers for fill↔particle count, damping, lid, pour guidance |
+| LiquidMetaballFilter | LiquidKit-style CIFilter: blur + threshold tint for fused liquid |
+| FluidParticleFactory | Soft circle sprites with `SKPhysicsBody` fluid beads |

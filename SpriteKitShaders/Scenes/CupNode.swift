@@ -5,48 +5,63 @@
 
 import SpriteKit
 
-/// A draggable glass cup with shaded liquid fill.
+/// Glass cup with open-top edge collision and a tilt-gated rim lid.
 final class CupNode: SKNode {
     let cupSize: CGSize
-    private let glassNode: SKShapeNode
-    private let waterNode: SKSpriteNode
-    private let liquidShader: SKShader
+    let innerSize: CGSize
 
-    private(set) var fillLevel: CGFloat
-    private(set) var surfaceOffset: CGFloat = 0
-    private(set) var surfaceVelocity: CGFloat = 0
+    private let glassNode: SKShapeNode
+    private let wallNode: SKNode
+    private let lidNode: SKNode
+    private let interiorPath: CGPath
 
     private var lastWorldPosition: CGPoint = .zero
-    private var lastHorizontalVelocity: CGFloat = 0
+    private var lastVelocity: CGVector = .zero
 
-    init(size: CGSize, fillLevel: CGFloat) {
+    init(size: CGSize) {
         self.cupSize = size
-        self.fillLevel = LiquidPhysics.clampedFill(fillLevel)
-        self.liquidShader = LiquidSurfaceShader.makeShader()
+        self.innerSize = CGSize(width: size.width * 0.72, height: size.height * 0.78)
+        self.interiorPath = CupNode.makeInteriorPath(size: size)
 
-        let path = CupNode.makeGlassPath(size: size)
-        glassNode = SKShapeNode(path: path)
-        glassNode.strokeColor = SKColor(white: 0.92, alpha: 0.9)
-        glassNode.fillColor = SKColor(white: 1.0, alpha: 0.06)
+        glassNode = SKShapeNode(path: CupNode.makeGlassPath(size: size))
+        glassNode.strokeColor = SKColor(white: 0.95, alpha: 0.95)
+        glassNode.fillColor = SKColor(white: 1.0, alpha: 0.05)
         glassNode.lineWidth = 2.5
-        glassNode.glowWidth = 0.4
-        glassNode.zPosition = 2
+        glassNode.glowWidth = 0.5
+        glassNode.zPosition = 5
+        glassNode.isAntialiased = true
 
-        let waterSize = CGSize(width: size.width * 0.72, height: size.height * 0.78)
-        waterNode = SKSpriteNode(color: .white, size: waterSize)
-        waterNode.anchorPoint = CGPoint(x: 0.5, y: 0)
-        waterNode.position = CGPoint(x: 0, y: -size.height * 0.42)
-        waterNode.zPosition = 1
-        waterNode.shader = liquidShader
+        wallNode = SKNode()
+        wallNode.name = "cup.wall"
+        let wallBody = SKPhysicsBody(edgeChainFrom: CupNode.makeWallPath(size: size))
+        wallBody.isDynamic = false
+        wallBody.friction = 0.05
+        wallBody.restitution = 0.05
+        wallBody.categoryBitMask = LiquidPhysicsCategory.cupWall
+        wallBody.collisionBitMask = LiquidPhysicsCategory.fluid
+        wallNode.physicsBody = wallBody
+
+        lidNode = SKNode()
+        lidNode.name = "cup.lid"
+        lidNode.position = CGPoint(x: 0, y: size.height * 0.42)
+        let lidWidth = size.width * 0.92
+        let lidPath = CGMutablePath()
+        lidPath.move(to: CGPoint(x: -lidWidth * 0.5, y: 0))
+        lidPath.addLine(to: CGPoint(x: lidWidth * 0.5, y: 0))
+        let lidBody = SKPhysicsBody(edgeChainFrom: lidPath)
+        lidBody.isDynamic = false
+        lidBody.friction = 0.02
+        lidBody.restitution = 0.0
+        lidBody.categoryBitMask = LiquidPhysicsCategory.cupLid
+        lidBody.collisionBitMask = LiquidPhysicsCategory.fluid
+        lidNode.physicsBody = lidBody
 
         super.init()
 
-        addChild(waterNode)
         addChild(glassNode)
-        isUserInteractionEnabled = false
+        addChild(wallNode)
+        addChild(lidNode)
         name = "cup"
-
-        LiquidSurfaceShader.apply(liquidShader, fillLevel: self.fillLevel, surfaceOffset: 0, config: .default)
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -55,68 +70,57 @@ final class CupNode: SKNode {
 
     // MARK: - Public
 
-    func setFillLevel(_ value: CGFloat) {
-        fillLevel = LiquidPhysics.clampedFill(value)
+    func updateLid(overflowThreshold: CGFloat) {
+        let closed = LiquidPhysics.isLidClosed(tiltRadians: zRotation, overflowThreshold: overflowThreshold)
+        lidNode.physicsBody?.categoryBitMask = closed ? LiquidPhysicsCategory.cupLid : 0
+        lidNode.physicsBody?.collisionBitMask = closed ? LiquidPhysicsCategory.fluid : 0
     }
 
-    func setSlosh(offset: CGFloat, velocity: CGFloat) {
-        surfaceOffset = offset
-        surfaceVelocity = velocity
+    /// Scene-space point inside the cup’s liquid volume (ignores lid).
+    func containsFluidPoint(_ scenePoint: CGPoint) -> Bool {
+        guard let scene else { return false }
+        let local = convert(scenePoint, from: scene)
+        return interiorPath.contains(local, using: .winding, transform: .identity)
     }
 
-    func applyVisuals(config: LiquidConfig) {
-        LiquidSurfaceShader.apply(
-            liquidShader,
-            fillLevel: fillLevel,
-            surfaceOffset: surfaceOffset,
-            config: config
+    func rimPointInScene() -> CGPoint {
+        let local = CGPoint(x: 0, y: cupSize.height * 0.42)
+        return scene.map { convert(local, to: $0) } ?? position
+    }
+
+    func localSpawnPoints(count: Int, particleRadius: CGFloat) -> [CGPoint] {
+        LiquidPhysics.spawnPositions(
+            count: count,
+            innerWidth: innerSize.width,
+            innerHeight: innerSize.height,
+            particleRadius: particleRadius
         )
-        waterNode.alpha = fillLevel <= 0.001 ? 0 : 1
     }
 
-    /// Hit-test in parent/scene space using the glass bounds.
-    func containsPointInScene(_ point: CGPoint, scene: SKScene) -> Bool {
-        let local = convert(point, from: scene)
-        let halfW = cupSize.width * 0.55
-        let halfH = cupSize.height * 0.55
-        return abs(local.x) <= halfW && abs(local.y) <= halfH
-    }
-
-    /// World-space rim point used for splash / pour origin (tilted).
-    func pourOriginInScene() -> CGPoint {
-        let localRim = CGPoint(x: 0, y: cupSize.height * 0.42)
-        return scene.map { convert(localRim, to: $0) } ?? position
-    }
-
-    // MARK: - Simulation tick
-
-    /// Advances slosh from recent motion; returns horizontal acceleration used.
-    @discardableResult
-    func advanceMotion(deltaTime: CGFloat, viscosity: CGFloat) -> CGFloat {
+    /// Tracks cup motion for disturbance impulses; returns world-space acceleration.
+    func sampleAcceleration(deltaTime: CGFloat) -> CGFloat {
         let dt = max(1.0 / 120.0, deltaTime)
         let world = scene.map { convert(.zero, to: $0) } ?? position
-        let horizontalVelocity = (world.x - lastWorldPosition.x) / dt
-        let acceleration = (horizontalVelocity - lastHorizontalVelocity) / dt
-
-        let slosh = LiquidPhysics.integrateSlosh(
-            offset: surfaceOffset,
-            velocity: surfaceVelocity,
-            horizontalAcceleration: acceleration,
-            tiltRadians: zRotation,
-            viscosity: viscosity,
-            deltaTime: dt
-        )
-        surfaceOffset = slosh.offset
-        surfaceVelocity = slosh.velocity
-
+        let vx = (world.x - lastWorldPosition.x) / dt
+        let vy = (world.y - lastWorldPosition.y) / dt
+        let ax = (vx - lastVelocity.dx) / dt
+        let ay = (vy - lastVelocity.dy) / dt
         lastWorldPosition = world
-        lastHorizontalVelocity = horizontalVelocity
-        return acceleration
+        lastVelocity = CGVector(dx: vx, dy: vy)
+        return (ax * ax + ay * ay).squareRoot()
     }
 
     func resetMotionBaseline() {
         lastWorldPosition = scene.map { convert(.zero, to: $0) } ?? position
-        lastHorizontalVelocity = 0
+        lastVelocity = .zero
+    }
+
+    func hitTest(scenePoint: CGPoint) -> Bool {
+        guard let scene else { return false }
+        let local = convert(scenePoint, from: scene)
+        let halfW = cupSize.width * 0.55
+        let halfH = cupSize.height * 0.55
+        return abs(local.x) <= halfW && abs(local.y) <= halfH
     }
 
     // MARK: - Geometry
@@ -125,11 +129,34 @@ final class CupNode: SKNode {
         let w = size.width
         let h = size.height
         let path = CGMutablePath()
-        // Trapezoid cup: wider rim, narrower base.
         path.move(to: CGPoint(x: -w * 0.38, y: -h * 0.42))
         path.addLine(to: CGPoint(x: w * 0.38, y: -h * 0.42))
         path.addLine(to: CGPoint(x: w * 0.48, y: h * 0.42))
         path.addLine(to: CGPoint(x: -w * 0.48, y: h * 0.42))
+        path.closeSubpath()
+        return path
+    }
+
+    /// Open-top wall: bottom + sides (no lid segment).
+    private static func makeWallPath(size: CGSize) -> CGPath {
+        let w = size.width
+        let h = size.height
+        let path = CGMutablePath()
+        path.move(to: CGPoint(x: -w * 0.48, y: h * 0.42))
+        path.addLine(to: CGPoint(x: -w * 0.38, y: -h * 0.42))
+        path.addLine(to: CGPoint(x: w * 0.38, y: -h * 0.42))
+        path.addLine(to: CGPoint(x: w * 0.48, y: h * 0.42))
+        return path
+    }
+
+    private static func makeInteriorPath(size: CGSize) -> CGPath {
+        let w = size.width
+        let h = size.height
+        let path = CGMutablePath()
+        path.move(to: CGPoint(x: -w * 0.34, y: -h * 0.40))
+        path.addLine(to: CGPoint(x: w * 0.34, y: -h * 0.40))
+        path.addLine(to: CGPoint(x: w * 0.44, y: h * 0.40))
+        path.addLine(to: CGPoint(x: -w * 0.44, y: h * 0.40))
         path.closeSubpath()
         return path
     }

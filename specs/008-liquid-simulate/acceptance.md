@@ -4,10 +4,10 @@
 
 - [x] Sidebar includes `liquid-simulate`; selecting it shows the liquid cups scene
 - [x] Left cup starts empty; right cup starts about half-full
-- [x] Water uses a fragment shader with visible waves / highlight / alpha from config
-- [x] Inspector exposes levels, wave amp/freq, color, transparency, viscosity, overflow threshold, pour speed; Reset restores defaults
-- [x] Drag moves a cup; Option-drag tilts; motion produces slosh; past threshold spills/splashes
-- [x] Tilting a filled cup near the other transfers water; both levels update live
+- [x] Water uses physics particles with LiquidKit-style metaball (blur + threshold tint)
+- [x] Inspector exposes levels, disturbance, color, transparency, blur, viscosity, overflow, pour, particle budget; Reset restores defaults
+- [x] Drag moves a cup; Option-drag tilts; past overflow threshold lid opens and particles spill
+- [x] Tilting a filled cup near the other pours particles into it; fill levels update live
 - [x] `water-shader` and `fireworks` behavior unchanged
 
 ## Verification
