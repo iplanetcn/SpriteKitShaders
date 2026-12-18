@@ -5,7 +5,11 @@
 
 import SpriteKit
 
-/// Reusable fireworks: launch trail → multicolor radial burst → gravity / flicker / fade → cleanup.
+/// Reusable fireworks: launch trail → multicolor shaded burst → gravity / fade → cleanup.
+///
+/// Sparks are `SKSpriteNode`s (not `SKEmitterNode`) so each can run `fireworkSparkShader`
+/// with per-node hue/seed attributes. Trail sparks parent to the world container so they
+/// are left behind as the rocket ascends.
 enum FireworksEffect {
 
     /// Festive burst palette (sRGB).
@@ -18,6 +22,8 @@ enum FireworksEffect {
         SKColor(red: 1.00, green: 0.65, blue: 0.20, alpha: 1)
     ]
 
+    private static let sparkTexture = SKTexture(imageNamed: "lightburst")
+
     /// Plays one fireworks shot at `origin` (launch foot). Returns immediately; cleans up when finished.
     @discardableResult
     static func play(
@@ -25,74 +31,83 @@ enum FireworksEffect {
         at origin: CGPoint,
         config: FireworksConfig = .default
     ) -> SKNode {
-        let container = SKNode()
-        container.name = "fireworks"
-        container.position = origin
-        container.zPosition = 100
-        parent.addChild(container)
+        FireworkSparkShader.applyUniforms(from: config)
+
+        let world = SKNode()
+        world.name = "fireworks"
+        world.zPosition = 100
+        parent.addChild(world)
 
         let launchDuration = FireworksRandom.jitteredLaunchDuration(base: config.launchDuration)
         let driftX = FireworksRandom.launchDriftX(jitter: config.launchHorizontalJitter)
-        let apexInParent = CGPoint(
+        let apex = CGPoint(
             x: origin.x + driftX,
             y: origin.y + config.launchHeight
         )
 
-        let rocket = makeRocketEmitter(config: config)
-        container.addChild(rocket)
+        let rocket = SKNode()
+        rocket.name = "fireworks-rocket"
+        rocket.position = origin
+        world.addChild(rocket)
+        startTrail(rocket: rocket, world: world, config: config)
 
-        let ascend = SKAction.move(to: apexInParent, duration: launchDuration).byEasingOut()
-        let explode = SKAction.run { [weak container] in
-            guard let container else { return }
-            rocket.particleBirthRate = 0
-            rocket.numParticlesToEmit = 0
-            // Container already sits at the apex; burst in local space.
-            spawnBurst(in: container, at: .zero, config: config)
-            rocket.run(.sequence([
-                .wait(forDuration: TimeInterval(config.rocketParticleLifetime)),
-                .removeFromParent()
-            ]))
+        let ascend = SKAction.move(to: apex, duration: launchDuration).byEasingOut()
+        let explode = SKAction.run { [weak world, weak rocket] in
+            guard let world, let rocket else { return }
+            let burstOrigin = rocket.position
+            rocket.removeAllActions()
+            rocket.removeFromParent()
+            spawnBurst(in: world, at: burstOrigin, config: config)
         }
         let waitCleanup = SKAction.wait(forDuration: config.maxBurstParticleLifetime + config.cleanupMargin)
         let cleanup = SKAction.removeFromParent()
 
-        container.run(.sequence([ascend, explode, waitCleanup, cleanup]))
-        return container
+        rocket.run(.sequence([ascend, explode]))
+        world.run(.sequence([
+            .wait(forDuration: launchDuration + config.maxBurstParticleLifetime + config.cleanupMargin),
+            cleanup
+        ]))
+        return world
     }
 
-    // MARK: - Emitters
+    // MARK: - Trail
 
-    private static func makeRocketEmitter(config: FireworksConfig) -> SKEmitterNode {
-        let emitter = SKEmitterNode()
-        emitter.name = "fireworks-rocket"
-        emitter.particleTexture = SKTexture(imageNamed: "lightburst")
-        emitter.particleBlendMode = .add
-        emitter.particleBirthRate = config.rocketBirthRate
-        emitter.numParticlesToEmit = 0
-        emitter.particleLifetime = config.rocketParticleLifetime
-        emitter.particleLifetimeRange = 0.1
-        emitter.particleSpeed = config.rocketParticleSpeed
-        emitter.particleSpeedRange = 15
-        // Point downward relative to travel so the trail follows the rocket.
-        emitter.emissionAngle = -.pi / 2
-        emitter.emissionAngleRange = .pi / 10
-        emitter.particleScale = 0.06
-        emitter.particleScaleRange = 0.03
-        emitter.particleAlpha = 0.9
-        emitter.particleAlphaSpeed = -2.2
-        emitter.particleColor = SKColor(red: 1, green: 0.9, blue: 0.7, alpha: 1)
-        emitter.particleColorBlendFactor = 1
-        emitter.yAcceleration = -40
-        emitter.zPosition = 1
-        return emitter
+    private static func startTrail(rocket: SKNode, world: SKNode, config: FireworksConfig) {
+        let sparksPerSecond = min(Double(config.rocketBirthRate), 36)
+        let interval = max(1.0 / max(sparksPerSecond, 1), 1.0 / 36.0)
+        let trailColor = SKColor(red: 1, green: 0.9, blue: 0.7, alpha: 1)
+
+        let spawn = SKAction.run { [weak rocket, weak world] in
+            guard let rocket, let world else { return }
+            let angle = -.pi / 2 + FireworksRandom.unitMapped(lower: -.pi / 14, upper: .pi / 14)
+            let speed = config.rocketParticleSpeed + FireworksRandom.unitMapped(lower: -15, upper: 15)
+            let lifetime = TimeInterval(
+                config.rocketParticleLifetime + FireworksRandom.unitMapped(lower: -0.05, upper: 0.05)
+            )
+            // Parent to world at the rocket's current position so sparks stay behind.
+            spawnSpark(
+                in: world,
+                at: rocket.position,
+                color: trailColor,
+                angle: angle,
+                speed: max(10, speed),
+                lifetime: max(0.08, lifetime),
+                scale: 0.05 + FireworksRandom.unitMapped(lower: 0, upper: 0.04),
+                gravityY: -40,
+                config: config,
+                zPosition: 1
+            )
+        }
+
+        rocket.run(.repeatForever(.sequence([spawn, .wait(forDuration: interval)])))
     }
+
+    // MARK: - Burst
 
     private static func spawnBurst(in container: SKNode, at position: CGPoint, config: FireworksConfig) {
-        let flash = SKSpriteNode(imageNamed: "lightburst")
+        let flash = makeSparkSprite(color: .white, scale: 0.35, config: config)
         flash.position = position
-        flash.setScale(0.35)
         flash.alpha = 0.95
-        flash.blendMode = .add
         flash.zPosition = 2
         container.addChild(flash)
         flash.run(.sequence([
@@ -105,63 +120,102 @@ enum FireworksEffect {
 
         for _ in 0..<config.burstEmitterCount {
             let color = palette[FireworksRandom.colorIndex(count: palette.count)]
-            let burst = makeBurstEmitter(color: color, config: config)
-            burst.position = position
-            container.addChild(burst)
+            for _ in 0..<config.burstParticleCount {
+                let angle = FireworksRandom.unitMapped(
+                    lower: 0,
+                    upper: FireworksRandom.fullCircleEmissionAngleRange
+                )
+                let speed = config.burstParticleSpeed
+                    + FireworksRandom.unitMapped(
+                        lower: -config.burstParticleSpeedRange,
+                        upper: config.burstParticleSpeedRange
+                    )
+                let lifetime = TimeInterval(
+                    config.burstParticleLifetime
+                        + FireworksRandom.unitMapped(
+                            lower: -config.burstParticleLifetimeRange,
+                            upper: config.burstParticleLifetimeRange
+                        )
+                )
+                let scale = config.burstParticleScale
+                    + FireworksRandom.unitMapped(
+                        lower: -config.burstParticleScaleRange,
+                        upper: config.burstParticleScaleRange
+                    )
+                spawnSpark(
+                    in: container,
+                    at: position,
+                    color: color,
+                    angle: angle,
+                    speed: max(20, speed),
+                    lifetime: max(0.25, lifetime),
+                    scale: max(0.03, scale),
+                    gravityY: config.gravityY,
+                    config: config,
+                    zPosition: 3
+                )
+            }
         }
     }
 
-    private static func makeBurstEmitter(color: SKColor, config: FireworksConfig) -> SKEmitterNode {
-        let emitter = SKEmitterNode()
-        emitter.name = "fireworks-burst"
-        emitter.particleTexture = SKTexture(imageNamed: "lightburst")
-        emitter.particleBlendMode = .add
-        emitter.particleBirthRate = CGFloat(config.burstParticleCount) * 40
-        emitter.numParticlesToEmit = config.burstParticleCount
-        emitter.particleLifetime = config.burstParticleLifetime
-        emitter.particleLifetimeRange = config.burstParticleLifetimeRange
-        emitter.particleSpeed = config.burstParticleSpeed
-        emitter.particleSpeedRange = config.burstParticleSpeedRange
-        emitter.emissionAngle = 0
-        emitter.emissionAngleRange = FireworksRandom.fullCircleEmissionAngleRange
-        emitter.yAcceleration = config.gravityY
-        emitter.particleScale = config.burstParticleScale
-        emitter.particleScaleRange = config.burstParticleScaleRange
-        emitter.particleScaleSpeed = -0.04
-        emitter.particleColor = color
-        emitter.particleColorBlendFactor = 1
-        emitter.particleColorBlendFactorRange = 0.15
-        // Bright → dim flicker via alpha keyframes; final key fades out.
-        emitter.particleAlphaSequence = SKKeyframeSequence(keyframeValues: [
-            1.0, 0.55, 1.0, 0.4, 0.0
-        ], times: [
-            0.0, 0.2, 0.4, 0.7, 1.0
-        ])
-        emitter.particleColorSequence = SKKeyframeSequence(keyframeValues: [
-            color,
-            color.withBrightnessFactor(1.15),
-            color,
-            color.withBrightnessFactor(0.55)
-        ], times: [
-            0.0, 0.25, 0.55, 1.0
-        ])
-        emitter.zPosition = 3
-        return emitter
-    }
-}
+    // MARK: - Spark node
 
-private extension SKColor {
-    func withBrightnessFactor(_ factor: CGFloat) -> SKColor {
-        var r: CGFloat = 0
-        var g: CGFloat = 0
-        var b: CGFloat = 0
-        var a: CGFloat = 0
-        usingColorSpace(.sRGB)?.getRed(&r, green: &g, blue: &b, alpha: &a)
-        return SKColor(
-            red: min(1, max(0, r * factor)),
-            green: min(1, max(0, g * factor)),
-            blue: min(1, max(0, b * factor)),
-            alpha: a
-        )
+    private static func spawnSpark(
+        in parent: SKNode,
+        at position: CGPoint,
+        color: SKColor,
+        angle: CGFloat,
+        speed: CGFloat,
+        lifetime: TimeInterval,
+        scale: CGFloat,
+        gravityY: CGFloat,
+        config: FireworksConfig,
+        zPosition: CGFloat
+    ) {
+        let spark = makeSparkSprite(color: color, scale: scale, config: config)
+        spark.position = position
+        spark.zPosition = zPosition
+        spark.alpha = 0.95
+        parent.addChild(spark)
+
+        let origin = position
+        let velocity = CGVector(dx: cos(angle) * speed, dy: sin(angle) * speed)
+
+        let ballistic = SKAction.customAction(withDuration: lifetime) { node, elapsed in
+            let t = CGFloat(elapsed)
+            node.position = CGPoint(
+                x: origin.x + velocity.dx * t,
+                y: origin.y + velocity.dy * t + 0.5 * gravityY * t * t
+            )
+        }
+
+        let fade = SKAction.sequence([
+            .fadeAlpha(to: 1.0, duration: min(0.12, lifetime * 0.15)),
+            .fadeOut(withDuration: max(0.05, lifetime - min(0.12, lifetime * 0.15)))
+        ])
+        let shrink = SKAction.scale(to: scale * 0.2, duration: lifetime)
+
+        spark.run(.sequence([
+            .group([ballistic, fade, shrink]),
+            .removeFromParent()
+        ]))
+    }
+
+    private static func makeSparkSprite(color: SKColor, scale: CGFloat, config: FireworksConfig) -> SKSpriteNode {
+        let spark = SKSpriteNode(texture: sparkTexture)
+        spark.name = "fireworks-spark"
+        spark.setScale(scale)
+        spark.color = color
+        spark.colorBlendFactor = 1
+        spark.blendMode = .add
+
+        if config.shaderEnabled {
+            spark.shader = FireworkSparkShader.shared
+            let attrs = FireworkSparkShader.attributes(hueRange: config.shaderHueRange)
+            spark.setValue(SKAttributeValue(float: attrs.hue), forAttribute: FireworkSparkShader.hueAttribute)
+            spark.setValue(SKAttributeValue(float: attrs.seed), forAttribute: FireworkSparkShader.seedAttribute)
+        }
+
+        return spark
     }
 }

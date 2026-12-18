@@ -55,6 +55,23 @@ struct FireworksConfig: Equatable {
     /// Seconds between the start of consecutive auto volleys.
     var autoLaunchInterval: TimeInterval
 
+    // MARK: - Spark shader
+
+    /// Attach `fireworkSparkShader` to each spark sprite when true.
+    var shaderEnabled: Bool
+    /// Global hue rotation (radians) applied in the fragment shader.
+    var shaderHueShift: CGFloat
+    /// Per-spark random hue spread (± radians) via `a_hueShift`.
+    var shaderHueRange: CGFloat
+    /// Strength of flickering bright edges.
+    var shaderFlickerStrength: CGFloat
+    /// Local UV warp amplitude.
+    var shaderWarpStrength: CGFloat
+    /// Edge flicker oscillation speed.
+    var shaderFlickerSpeed: CGFloat
+    /// UV warp animation speed.
+    var shaderWarpSpeed: CGFloat
+
     // MARK: - Defaults
 
     static let `default` = FireworksConfig(
@@ -76,7 +93,14 @@ struct FireworksConfig: Equatable {
         cleanupMargin: 0.25,
         autoLaunchEnabled: true,
         autoLaunchRandomCount: 3,
-        autoLaunchInterval: 2.2
+        autoLaunchInterval: 2.2,
+        shaderEnabled: true,
+        shaderHueShift: 0,
+        shaderHueRange: 0.55,
+        shaderFlickerStrength: 0.55,
+        shaderWarpStrength: 0.014,
+        shaderFlickerSpeed: 18,
+        shaderWarpSpeed: 1.5
     )
 
     // MARK: - Derived timing

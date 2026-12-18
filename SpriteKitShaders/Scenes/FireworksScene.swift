@@ -44,6 +44,7 @@ final class FireworksScene: SKScene {
             config.autoLaunchEnabled != self.config.autoLaunchEnabled
             || abs(config.autoLaunchInterval - self.config.autoLaunchInterval) > 0.001
         self.config = config
+        FireworkSparkShader.applyUniforms(from: config)
         if shouldRefreshAuto {
             refreshAutoLaunch()
         }

@@ -92,4 +92,22 @@ final class FireworksConfigTests: XCTestCase {
         XCTAssertLessThanOrEqual(config.autoLaunchRandomCount, 8)
         XCTAssertGreaterThan(config.autoLaunchInterval, 0)
     }
+
+    func testDefaultShaderSettingsEnabled() {
+        let config = FireworksConfig.default
+        XCTAssertTrue(config.shaderEnabled)
+        XCTAssertGreaterThanOrEqual(config.shaderFlickerStrength, 0)
+        XCTAssertGreaterThanOrEqual(config.shaderWarpStrength, 0)
+        XCTAssertGreaterThan(config.shaderHueRange, 0)
+    }
+
+    func testSparkShaderAttributesSpreadHueAroundZero() {
+        let low = FireworkSparkShader.attributes(hueRange: 0.5, unitHue: 0, unitSeed: 0.25)
+        let mid = FireworkSparkShader.attributes(hueRange: 0.5, unitHue: 0.5, unitSeed: 0.5)
+        let high = FireworkSparkShader.attributes(hueRange: 0.5, unitHue: 1, unitSeed: 0.75)
+        XCTAssertEqual(low.hue, -0.5, accuracy: 0.0001)
+        XCTAssertEqual(mid.hue, 0, accuracy: 0.0001)
+        XCTAssertEqual(high.hue, 0.5, accuracy: 0.0001)
+        XCTAssertEqual(low.seed, 0.25, accuracy: 0.0001)
+    }
 }

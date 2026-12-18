@@ -46,6 +46,20 @@ struct FireworksInspectorView: View {
                 slider("Cleanup margin", value: $config.cleanupMargin, in: 0...1.0, step: 0.05, format: "%.2fs")
             }
 
+            Section("Spark Shader") {
+                Toggle("Enable Shader", isOn: $config.shaderEnabled)
+                Group {
+                    slider("Hue shift", value: $config.shaderHueShift, in: -1.2...1.2, step: 0.05, format: "%.2f")
+                    slider("Hue range", value: $config.shaderHueRange, in: 0...1.5, step: 0.05, format: "%.2f")
+                    slider("Flicker", value: $config.shaderFlickerStrength, in: 0...1.5, step: 0.05, format: "%.2f")
+                    slider("Warp", value: $config.shaderWarpStrength, in: 0...0.05, step: 0.001, format: "%.3f")
+                    slider("Flicker speed", value: $config.shaderFlickerSpeed, in: 2...40, step: 1, format: "%.0f")
+                    slider("Warp speed", value: $config.shaderWarpSpeed, in: 0.2...4.0, step: 0.1, format: "%.1f")
+                }
+                .disabled(!config.shaderEnabled)
+                .opacity(config.shaderEnabled ? 1 : 0.45)
+            }
+
             Section {
                 Button("Reset Defaults") {
                     config = .default

@@ -21,3 +21,5 @@
 | FireworksConfig | Immutable emitter timing/speed/gravity parameters for fireworks |
 | FireworksScene | Sidebar demo scene that triggers `FireworksEffect` on click |
 | Inspector | Trailing SwiftUI pane toggled from the toolbar for demo parameter controls |
+| fireworkSparkShader | Fragment shader for each firework spark: hue rotate, edge flicker, local UV warp |
+| FireworkSparkShader | Shared `SKShader` helper; uniforms global, hue/seed via `SKAttribute` per sprite |
