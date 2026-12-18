@@ -1,0 +1,70 @@
+//
+//  FireworksConfigTests.swift
+//  SpriteKitShadersTests
+//
+
+import XCTest
+@testable import SpriteKitShaders
+
+final class FireworksConfigTests: XCTestCase {
+
+    func testTotalEffectDurationIncludesLaunchBurstAndMargin() {
+        let config = FireworksConfig.default
+        let expected =
+            config.launchDuration
+            + TimeInterval(config.burstParticleLifetime + config.burstParticleLifetimeRange)
+            + config.cleanupMargin
+        XCTAssertEqual(config.totalEffectDuration, expected, accuracy: 0.0001)
+    }
+
+    func testMaxBurstParticleLifetimeUsesLifetimePlusRange() {
+        var config = FireworksConfig.default
+        config.burstParticleLifetime = 2
+        config.burstParticleLifetimeRange = 0.5
+        XCTAssertEqual(config.maxBurstParticleLifetime, 2.5, accuracy: 0.0001)
+    }
+
+    func testUnitMappedInterpolatesRange() {
+        XCTAssertEqual(FireworksRandom.unitMapped(lower: 10, upper: 20, unit: 0), 10, accuracy: 0.0001)
+        XCTAssertEqual(FireworksRandom.unitMapped(lower: 10, upper: 20, unit: 1), 20, accuracy: 0.0001)
+        XCTAssertEqual(FireworksRandom.unitMapped(lower: 10, upper: 20, unit: 0.5), 15, accuracy: 0.0001)
+    }
+
+    func testColorIndexCoversPaletteBounds() {
+        XCTAssertEqual(FireworksRandom.colorIndex(count: 6, unit: 0), 0)
+        XCTAssertEqual(FireworksRandom.colorIndex(count: 6, unit: 0.999), 5)
+        XCTAssertEqual(FireworksRandom.colorIndex(count: 1, unit: 0.8), 0)
+        XCTAssertEqual(FireworksRandom.colorIndex(count: 0, unit: 0.5), 0)
+    }
+
+    func testFullCircleEmissionAngleRangeIsTwoPi() {
+        XCTAssertEqual(
+            FireworksRandom.fullCircleEmissionAngleRange,
+            .pi * 2,
+            accuracy: 0.0001
+        )
+    }
+
+    func testJitteredLaunchDurationStaysPositive() {
+        let base: TimeInterval = 0.85
+        for unit in [Float(0), 0.5, 1] {
+            let value = FireworksRandom.jitteredLaunchDuration(base: base, spread: 0.2, unit: unit)
+            XCTAssertGreaterThanOrEqual(value, 0.35)
+        }
+    }
+
+    func testLaunchDriftXIsSymmetricAroundZero() {
+        XCTAssertEqual(FireworksRandom.launchDriftX(jitter: 40, unit: 0), -40, accuracy: 0.0001)
+        XCTAssertEqual(FireworksRandom.launchDriftX(jitter: 40, unit: 0.5), 0, accuracy: 0.0001)
+        XCTAssertEqual(FireworksRandom.launchDriftX(jitter: 40, unit: 1), 40, accuracy: 0.0001)
+    }
+
+    func testDefaultBurstCountsAreBounded() {
+        let config = FireworksConfig.default
+        XCTAssertGreaterThan(config.burstParticleCount, 0)
+        XCTAssertLessThanOrEqual(config.burstParticleCount, 120)
+        XCTAssertGreaterThan(config.burstEmitterCount, 0)
+        XCTAssertLessThanOrEqual(config.burstEmitterCount, 8)
+        XCTAssertLessThan(config.gravityY, 0)
+    }
+}

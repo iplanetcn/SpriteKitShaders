@@ -5,13 +5,15 @@
 ```text
 SpriteKitShadersApp (@main)
   └─ WindowGroup → ContentView (NavigationSplitView)
-       ├─ Sidebar → DemoDestination (`water-shader`, …)
-       └─ Detail → WaterShaderSceneView
-            └─ SpriteView → PoolScene (SKScene)
-                 ├─ backgroundNode   (poolBackground)
-                 ├─ waterNode        (water + poolWaterShader + SKWarpGeometryGrid)
-                 ├─ emitterNode      (LightSparkle)
-                 └─ spriteKitTextNode (simpleLiquidShader)
+       ├─ Sidebar → DemoDestination (`water-shader`, `fireworks`, …)
+       └─ Detail
+            ├─ WaterShaderSceneView → PoolScene
+            │    ├─ backgroundNode   (poolBackground)
+            │    ├─ waterNode        (water + poolWaterShader + SKWarpGeometryGrid)
+            │    ├─ emitterNode      (LightSparkle)
+            │    └─ spriteKitTextNode (simpleLiquidShader)
+            └─ FireworksSceneView → FireworksScene
+                 └─ FireworksEffect (launch → burst → cleanup)
 ```
 
 ## Layers
@@ -19,17 +21,18 @@ SpriteKitShadersApp (@main)
 | Layer | Responsibility | Location |
 | --- | --- | --- |
 | App shell | Lifecycle, window size, RNG seed at launch | `App/` |
-| Presentation | Sidebar navigation + SpriteView hosts | `App/ContentView.swift`, `WaterShaderSceneView.swift` |
-| Scene / gameplay | Nodes, input, animations, ripples, leaves | `Scenes/PoolScene.swift` |
+| Presentation | Sidebar navigation + SpriteView hosts | `App/ContentView.swift`, `WaterShaderSceneView.swift`, `FireworksSceneView.swift` |
+| Scene / gameplay | Nodes, input, animations, ripples, leaves, fireworks demo | `Scenes/PoolScene.swift`, `Scenes/FireworksScene.swift` |
 | Shaders | Fragment effects for water and title text | `Resources/Shaders/*.fsh` |
 | Assets | Images, particles, asset catalog | `Resources/` |
-| Utilities | Geometry helpers, easing wrappers, RNG, hit-zone policy | `Utilities/` |
+| Utilities | Geometry helpers, easing, RNG, hit-zone, fireworks effect | `Utilities/` |
 
 ## Key behaviors
 
 - **Water surface**: `SKWarpGeometryGrid` periodically warps toward randomized destination positions; fragment shader adds liquid look.
 - **Interaction**: mouse down inside `PoolInteraction.leafDropRadius` on `waterNode` drops a leaf, then ripples (see `specs/002-leaf-hit-zone/`).
 - **Randomness**: `Random` seeds process RNG used by warp jitter and leaf animation. Deterministic seeding enables reproducible tests (see `specs/001-seeded-random/`).
+- **Fireworks**: `FireworksEffect.play(in:at:)` builds a container node (rocket trail → multicolor burst with gravity / flicker / fade) and removes it after `FireworksConfig.totalEffectDuration`. See `specs/005-fireworks/`.
 - **Agent harness**: `./scripts/agent_run.sh` + `./scripts/review.sh` produce status under `.agents/runs/` (see `docs/development/agent-automation.md`).
 
 ## Boundaries

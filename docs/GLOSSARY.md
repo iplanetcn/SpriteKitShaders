@@ -17,3 +17,6 @@
 | Worktree isolation | Separate git worktree/branch per parallel coding task |
 | Evaluation | Metrics report from task status + `agent_run` JSON (`evaluate.sh`) |
 | DemoConfig | Shared demo window/scene size (`700×600`) |
+| FireworksEffect | Reusable collaborator: rocket ascent, multicolor burst, gravity, flicker/fade, node cleanup |
+| FireworksConfig | Immutable emitter timing/speed/gravity parameters for fireworks |
+| FireworksScene | Sidebar demo scene that triggers `FireworksEffect` on click |

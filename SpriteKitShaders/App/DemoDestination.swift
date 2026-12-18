@@ -8,6 +8,7 @@ import Foundation
 /// Sidebar destinations for the demo browser.
 enum DemoDestination: String, Hashable, CaseIterable, Identifiable {
     case waterShader = "water-shader"
+    case fireworks = "fireworks"
 
     var id: String { rawValue }
 

@@ -26,6 +26,11 @@ extension SKAction {
         self.timingMode = .easeInEaseOut
         return self
     }
+
+    func byEasingOut() -> SKAction {
+        self.timingMode = .easeOut
+        return self
+    }
 }
 
 enum Random {

@@ -21,6 +21,8 @@ struct ContentView: View {
             switch selection {
             case .waterShader, .none:
                 WaterShaderSceneView()
+            case .fireworks:
+                FireworksSceneView()
             }
         }
     }
