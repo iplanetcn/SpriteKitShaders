@@ -17,4 +17,9 @@ final class SKActionEasingTests: XCTestCase {
         let action = SKAction.wait(forDuration: 0.1).byEasingInOut()
         XCTAssertEqual(action.timingMode, .easeInEaseOut)
     }
+
+    func testByEasingOutSetsEaseOut() {
+        let action = SKAction.wait(forDuration: 0.1).byEasingOut()
+        XCTAssertEqual(action.timingMode, .easeOut)
+    }
 }
