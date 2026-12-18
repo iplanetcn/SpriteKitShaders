@@ -17,4 +17,4 @@
 ## Documentation
 
 - [x] Spec folder updated
-- [ ] PR body includes verify evidence path / summary
+- [x] PR body includes verify evidence path / summary

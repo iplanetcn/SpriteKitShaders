@@ -7,4 +7,4 @@
 - [x] T5: Docs (ARCHITECTURE / GLOSSARY touch-up)
 - [x] T6: `./scripts/agent_run.sh --task 005-fireworks ./scripts/verify.sh`
 - [x] T7: `./scripts/review.sh`
-- [ ] T8: Draft PR + human review
+- [x] T8: Draft PR opened (awaiting human review/merge)
