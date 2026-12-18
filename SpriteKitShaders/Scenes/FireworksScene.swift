@@ -5,11 +5,15 @@
 
 import SpriteKit
 
-/// Demo scene that repeatedly triggers `FireworksEffect` on click (and once at start).
+/// Demo scene that triggers `FireworksEffect` on click and optional auto-launch volleys.
 final class FireworksScene: SKScene {
 
     /// Live parameters from the inspector; applied on each new launch.
-    var config: FireworksConfig = .default
+    private(set) var config: FireworksConfig = .default
+
+    private static let autoLaunchActionKey = "fireworks.autoLaunch"
+    private static let groundY: CGFloat = -260
+    private static let launchHalfWidth: CGFloat = 280
 
     // MARK: - Factory
 
@@ -32,17 +36,24 @@ final class FireworksScene: SKScene {
         fatalError("init(coder:) has not been implemented")
     }
 
+    // MARK: - Config
+
+    /// Updates live config; restarts auto-launch only when enablement/interval change.
+    func applyConfig(_ config: FireworksConfig) {
+        let shouldRefreshAuto =
+            config.autoLaunchEnabled != self.config.autoLaunchEnabled
+            || abs(config.autoLaunchInterval - self.config.autoLaunchInterval) > 0.001
+        self.config = config
+        if shouldRefreshAuto {
+            refreshAutoLaunch()
+        }
+    }
+
     // MARK: - Lifecycle
 
     override func didMove(to view: SKView) {
         super.didMove(to: view)
-        // One automatic shot so the destination is immediately demonstrative.
-        run(.sequence([
-            .wait(forDuration: 0.35),
-            .run { [weak self] in
-                self?.launchFirework(at: CGPoint(x: 0, y: Self.groundY))
-            }
-        ]))
+        refreshAutoLaunch()
     }
 
     // MARK: - Input
@@ -55,20 +66,46 @@ final class FireworksScene: SKScene {
 
     // MARK: - Private
 
-    private static let groundY: CGFloat = -260
-
     private func configureBackground() {
         let sky = SKSpriteNode(color: .clear, size: size)
         sky.zPosition = -10
         addChild(sky)
 
-        let hint = SKLabelNode(text: "Click to launch fireworks")
+        let hint = SKLabelNode(text: "Click to launch · Auto launch in inspector")
         hint.fontName = "HelveticaNeue"
         hint.fontSize = 16
         hint.fontColor = SKColor(white: 0.75, alpha: 0.85)
         hint.position = CGPoint(x: 0, y: -size.height * 0.42)
         hint.zPosition = 1
         addChild(hint)
+    }
+
+    private func refreshAutoLaunch() {
+        removeAction(forKey: Self.autoLaunchActionKey)
+        guard config.autoLaunchEnabled, config.autoLaunchRandomCount > 0 else { return }
+
+        let interval = max(0.6, config.autoLaunchInterval)
+        let loop = SKAction.repeatForever(.sequence([
+            .run { [weak self] in self?.launchAutoVolley() },
+            .wait(forDuration: interval)
+        ]))
+        run(loop, withKey: Self.autoLaunchActionKey)
+    }
+
+    private func launchAutoVolley() {
+        let count = FireworksRandom.autoLaunchCount(maxCount: config.autoLaunchRandomCount)
+        guard count > 0 else { return }
+
+        for index in 0..<count {
+            let delay = TimeInterval(index) * 0.12
+            let x = FireworksRandom.launchOriginX(halfWidth: Self.launchHalfWidth)
+            run(.sequence([
+                .wait(forDuration: delay),
+                .run { [weak self] in
+                    self?.launchFirework(at: CGPoint(x: x, y: Self.groundY))
+                }
+            ]))
+        }
     }
 
     private func launchFirework(at origin: CGPoint) {

@@ -11,6 +11,16 @@ struct FireworksInspectorView: View {
 
     var body: some View {
         Form {
+            Section("Auto Launch") {
+                Toggle("Auto Launch", isOn: $config.autoLaunchEnabled)
+                intSlider("Random Count", value: $config.autoLaunchRandomCount, in: 1...8)
+                    .disabled(!config.autoLaunchEnabled)
+                    .opacity(config.autoLaunchEnabled ? 1 : 0.45)
+                slider("Interval", value: $config.autoLaunchInterval, in: 0.8...5.0, step: 0.1, format: "%.1fs")
+                    .disabled(!config.autoLaunchEnabled)
+                    .opacity(config.autoLaunchEnabled ? 1 : 0.45)
+            }
+
             Section("Launch") {
                 slider("Duration", value: $config.launchDuration, in: 0.35...1.8, step: 0.05, format: "%.2fs")
                 slider("Height", value: $config.launchHeight, in: 120...420, step: 5, format: "%.0f")

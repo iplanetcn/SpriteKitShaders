@@ -77,4 +77,19 @@ final class FireworksConfigTests: XCTestCase {
         config.gravityMagnitude = -50
         XCTAssertEqual(config.gravityY, -50, accuracy: 0.0001)
     }
+
+    func testAutoLaunchCountIsWithinOneToMax() {
+        XCTAssertEqual(FireworksRandom.autoLaunchCount(maxCount: 0, unit: 0.5), 0)
+        XCTAssertEqual(FireworksRandom.autoLaunchCount(maxCount: 1, unit: 0.9), 1)
+        XCTAssertEqual(FireworksRandom.autoLaunchCount(maxCount: 4, unit: 0), 1)
+        XCTAssertEqual(FireworksRandom.autoLaunchCount(maxCount: 4, unit: 0.999), 4)
+    }
+
+    func testDefaultAutoLaunchSettings() {
+        let config = FireworksConfig.default
+        XCTAssertTrue(config.autoLaunchEnabled)
+        XCTAssertGreaterThanOrEqual(config.autoLaunchRandomCount, 1)
+        XCTAssertLessThanOrEqual(config.autoLaunchRandomCount, 8)
+        XCTAssertGreaterThan(config.autoLaunchInterval, 0)
+    }
 }

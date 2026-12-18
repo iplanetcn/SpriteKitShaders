@@ -21,10 +21,10 @@ struct FireworksSceneView: View {
             minHeight: DemoConfig.size.height
         )
         .onAppear {
-            scene.config = config
+            scene.applyConfig(config)
         }
         .onChange(of: config) { _, newValue in
-            scene.config = newValue
+            scene.applyConfig(newValue)
         }
     }
 }

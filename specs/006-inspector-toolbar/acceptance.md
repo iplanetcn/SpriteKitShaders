@@ -5,6 +5,8 @@
 - [x] Toolbar shows an SF Symbol button that toggles the inspector
 - [x] Inspector can be opened and closed
 - [x] On `fireworks`, inspector adjusts parameters that affect subsequent launches
+- [x] Inspector Auto Launch toggle starts/stops periodic random volleys
+- [x] Random Count bounds how many fireworks each auto volley may fire
 - [x] Changing sliders does not recreate / reset the SpriteKit scene unexpectedly
 - [x] `water-shader` demo still works; inspector does not break navigation
 

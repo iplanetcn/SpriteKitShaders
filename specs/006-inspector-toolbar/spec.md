@@ -8,6 +8,7 @@ Add a toolbar inspector button (SF Symbol) that toggles an inspector pane. For t
 
 - Detail column has a toolbar control using a system SF Symbol that toggles the inspector open/closed.
 - When `fireworks` is selected, the inspector shows controls for the key fireworks parameters (launch, burst, gravity, lifetime/cleanup).
+- Inspector includes **Auto Launch** toggle and **Random Count** (plus interval) that drive periodic random volleys in the demo scene.
 - Parameter changes apply to new firework launches without restarting the app.
 - Non-fireworks destinations either show a lightweight “no parameters” placeholder or an empty inspector; water-shader behavior is unchanged.
 

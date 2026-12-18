@@ -46,6 +46,15 @@ struct FireworksConfig: Equatable {
     /// Extra wait after last particle dies before node cleanup.
     var cleanupMargin: TimeInterval
 
+    // MARK: - Auto launch (demo)
+
+    /// When true, the demo scene periodically launches random volleys.
+    var autoLaunchEnabled: Bool
+    /// Each auto volley fires a random count in `1...autoLaunchRandomCount`.
+    var autoLaunchRandomCount: Int
+    /// Seconds between the start of consecutive auto volleys.
+    var autoLaunchInterval: TimeInterval
+
     // MARK: - Defaults
 
     static let `default` = FireworksConfig(
@@ -64,7 +73,10 @@ struct FireworksConfig: Equatable {
         gravityY: -280,
         burstParticleScale: 0.12,
         burstParticleScaleRange: 0.06,
-        cleanupMargin: 0.25
+        cleanupMargin: 0.25,
+        autoLaunchEnabled: true,
+        autoLaunchRandomCount: 3,
+        autoLaunchInterval: 2.2
     )
 
     // MARK: - Derived timing
@@ -116,5 +128,17 @@ enum FireworksRandom {
     /// Horizontal offset for rocket apex (±jitter).
     static func launchDriftX(jitter: CGFloat, unit: Float = Random.between0And1()) -> CGFloat {
         (CGFloat(unit) - 0.5) * 2 * jitter
+    }
+
+    /// Random volley size in `1...maxCount` (clamped to at least 1 when maxCount > 0).
+    static func autoLaunchCount(maxCount: Int, unit: Float = Random.between0And1()) -> Int {
+        guard maxCount > 0 else { return 0 }
+        if maxCount == 1 { return 1 }
+        return colorIndex(count: maxCount, unit: unit) + 1
+    }
+
+    /// Random horizontal launch foot within half-width.
+    static func launchOriginX(halfWidth: CGFloat, unit: Float = Random.between0And1()) -> CGFloat {
+        unitMapped(lower: -halfWidth, upper: halfWidth, unit: unit)
     }
 }
