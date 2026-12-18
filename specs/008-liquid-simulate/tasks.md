@@ -8,4 +8,4 @@
 - [x] T6: Docs (`ARCHITECTURE.md`, `GLOSSARY.md`)
 - [x] T7: `./scripts/agent_run.sh --task 008-liquid-simulate ./scripts/verify.sh`
 - [x] T8: `./scripts/review.sh`
-- [ ] T9: Draft PR + human review
+- [x] T9: Draft PR + human review (https://github.com/iplanetcn/SpriteKitShaders/pull/2)
