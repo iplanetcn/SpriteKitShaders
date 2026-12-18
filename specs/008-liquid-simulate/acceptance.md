@@ -19,4 +19,4 @@
 
 - [x] Spec folder updated (`spec` / `plan` / `tasks` / `acceptance`)
 - [x] `docs/architecture/ARCHITECTURE.md` and `docs/GLOSSARY.md` mention LiquidSimulate
-- [ ] PR body includes verify evidence path / summary
+- [x] PR body includes verify evidence path / summary
